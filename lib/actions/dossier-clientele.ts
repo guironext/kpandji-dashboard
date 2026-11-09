@@ -886,6 +886,7 @@ function niveauAtteint(flags: {
   reponse: boolean;
   paiement: boolean;
   autres: boolean;
+  commande: boolean;
   montage: boolean;
   livraison: boolean;
 }): NiveauDossierId {
@@ -896,6 +897,7 @@ function niveauAtteint(flags: {
     reponse: flags.reponse,
     paiement: flags.paiement,
     "autres-versements": flags.autres,
+    commande: flags.commande,
     montage: flags.montage,
     livraison: flags.livraison,
   };
@@ -1014,6 +1016,7 @@ export async function getDossiersPourResponsable(): Promise<DossierResponsableCa
     }
   }
 
+  const avecCommande = new Set<string>();
   const avecMontage = new Set<string>();
   const avecLivraison = new Set<string>();
   for (const commande of commandes) {
@@ -1023,6 +1026,7 @@ export async function getDossiersPourResponsable(): Promise<DossierResponsableCa
     ].filter((key): key is string => Boolean(key));
     const montage = Boolean(commande.montageId) || commande.Montage_Montage_commandeIdToCommande.length > 0;
     for (const key of keys) {
+      avecCommande.add(key);
       avecLivraison.add(key);
       if (montage) avecMontage.add(key);
     }
@@ -1049,6 +1053,7 @@ export async function getDossiersPourResponsable(): Promise<DossierResponsableCa
         reponse: compte?.reponse ?? false,
         paiement: (compte?.paye ?? false) || (compte?.paiements.length ?? 0) > 0,
         autres: acompte && !versementsEnAttente,
+        commande: avecCommande.has(key),
         montage: avecMontage.has(key),
         livraison: avecLivraison.has(key),
       }),

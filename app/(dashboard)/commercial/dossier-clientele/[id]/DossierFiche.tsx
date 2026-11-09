@@ -204,8 +204,10 @@ function dossierSteps(fiche: Fiche): Step[] {
   const paiements = fiche.paiements.filter((item) => item.statut !== "ANNULE");
   const paye = paiements.some((item) => item.statut === "PAYE") || proformas.some((item) => item.statut === "PAYEE");
   const proforma = [...proformas].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const commandes = fiche.livraisons.length;
+  const commande = [...fiche.livraisons].sort((a, b) => b.date.localeCompare(a.date))[0];
   const montage = [...fiche.montages].sort((a, b) => b.date.localeCompare(a.date))[0];
-  const livraison = [...fiche.livraisons].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const livraison = commande;
 
   const visiteDetail = [
     visites > 0 ? plural(visites, "visite", "visites") : null,
@@ -263,6 +265,13 @@ function dossierSteps(fiche: Fiche): Step[] {
           ? `1er versement validé · ${plural(suivantsEnAttente.length, "versement à valider", "versements à valider")}`
           : "1er versement validé",
       reached: Boolean(acompte) && suivantsEnAttente.length === 0,
+    },
+    {
+      id: "commande",
+      tab: "commande",
+      title: "Commande",
+      detail: commandes > 0 ? (commandes === 1 ? label(commande.etape) : plural(commandes, "commande", "commandes")) : "À passer",
+      reached: commandes > 0,
     },
     {
       id: "montage",
@@ -896,6 +905,7 @@ function AutresVersements({ fiche, peutValider }: { fiche: Fiche; peutValider: b
     }
     setMontant("");
     setOuvert(false);
+    window.dispatchEvent(new Event("versements-a-valider-changed"));
     router.refresh();
   };
 
@@ -904,7 +914,10 @@ function AutresVersements({ fiche, peutValider }: { fiche: Fiche; peutValider: b
     setErreur(null);
     const result = await validerAutreVersement(id);
     if (!result.success) setErreur(result.error);
-    else router.refresh();
+    else {
+      window.dispatchEvent(new Event("versements-a-valider-changed"));
+      router.refresh();
+    }
     setPendingId(null);
   };
 
@@ -1018,6 +1031,52 @@ function AutresVersements({ fiche, peutValider }: { fiche: Fiche; peutValider: b
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function Commandes({ fiche }: { fiche: Fiche }) {
+  if (fiche.livraisons.length === 0) {
+    return <Empty title="Aucune commande" text="Les véhicules commandés pour ce dossier apparaîtront ici." />;
+  }
+  return (
+    <div className="space-y-4">
+      {fiche.livraisons.map((commande) => (
+        <Card key={commande.id}>
+          <CardHead
+            title={commande.modele ?? "Commande véhicule"}
+            meta={`Livraison prévue le ${formatDate(commande.date)}`}
+            badge={commande.etape}
+          />
+          <div className="space-y-3 p-4">
+            <Grid>
+              <Field label="Statut commercial" value={label(commande.flag)} />
+              <Field label="Couleur" value={commande.couleur} />
+              <Field label="Motorisation" value={label(commande.motorisation)} />
+              <Field label="Transmission" value={label(commande.transmission)} />
+              <Field label="Portes" value={commande.portes} />
+              <Field label="N° châssis" value={commande.chassis} />
+              <Field label="Conteneur" value={commande.conteneur} />
+              <Field label="Prix unitaire" value={commande.prix != null ? formatCFA(commande.prix) : null} />
+            </Grid>
+            {commande.vehicules.length > 0 && (
+              <Block label="Véhicules">
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {commande.vehicules.map((voiture) => (
+                    <li key={voiture.id} className="rounded-xl bg-[#fffaf0] px-3 py-2 text-sm">
+                      <p className="font-medium">{voiture.modele ?? "Véhicule"}</p>
+                      <p className="text-[#6d5428]">
+                        {[voiture.couleur, label(voiture.motorisation), label(voiture.transmission)].filter(Boolean).join(" · ")}
+                      </p>
+                      <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[#8a6420]">{label(voiture.etat)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </Block>
+            )}
+          </div>
+        </Card>
+      ))}
     </div>
   );
 }
@@ -1181,6 +1240,7 @@ export default function DossierFiche({
             title="Autres versements"
             count={fiche.paiements.filter((item) => item.ordre > 1).length}
           />
+          <TabButton value="commande" title="Commande" count={fiche.livraisons.length} />
           <TabButton value="montage" title="Montage de véhicule" count={fiche.montages.length} />
           <TabButton value="livraison" title="Livraison véhicule" count={fiche.livraisons.length} />
         </TabsList>
@@ -1192,6 +1252,7 @@ export default function DossierFiche({
         <TabsContent value="autres-versements">
           <AutresVersements fiche={fiche} peutValider={peutValiderVersements} />
         </TabsContent>
+        <TabsContent value="commande"><Commandes fiche={fiche} /></TabsContent>
         <TabsContent value="montage"><Montages fiche={fiche} /></TabsContent>
         <TabsContent value="livraison"><Livraisons fiche={fiche} /></TabsContent>
       </Tabs>

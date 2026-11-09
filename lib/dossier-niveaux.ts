@@ -5,6 +5,7 @@ export const NIVEAUX_DOSSIER = [
   { id: "reponse", label: "Réponse client" },
   { id: "paiement", label: "Paiement" },
   { id: "autres-versements", label: "Autres versements" },
+  { id: "commande", label: "Commande" },
   { id: "montage", label: "Montage" },
   { id: "livraison", label: "Livraison" },
 ] as const;

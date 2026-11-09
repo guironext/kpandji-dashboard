@@ -17,6 +17,7 @@ const COULEURS: Record<NiveauDossierId, string> = {
   reponse: "#8b5cf6",
   paiement: "#10b981",
   "autres-versements": "#14b8a6",
+  commande: "#6366f1",
   montage: "#fb923c",
   livraison: "#16a34a",
 };
@@ -84,6 +85,16 @@ const THEMES: Record<
     muted: "text-teal-800",
     chip: "border-teal-200 bg-white text-teal-950",
     dot: "bg-teal-500",
+  },
+  commande: {
+    tab: "border-indigo-600 bg-indigo-500 text-indigo-950",
+    fold: "bg-indigo-200",
+    sheet: "border-indigo-300 bg-gradient-to-b from-indigo-50 to-indigo-200",
+    border: "border-indigo-200",
+    ink: "text-indigo-950",
+    muted: "text-indigo-800",
+    chip: "border-indigo-200 bg-white text-indigo-950",
+    dot: "bg-indigo-500",
   },
   montage: {
     tab: "border-orange-500 bg-orange-400 text-orange-950",
@@ -173,6 +184,7 @@ function EvolutionChart({ dossiers }: { dossiers: DossierResponsableCard[] }) {
           reponse: 0,
           paiement: 0,
           "autres-versements": 0,
+          commande: 0,
           montage: 0,
           livraison: 0,
         };

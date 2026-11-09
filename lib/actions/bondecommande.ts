@@ -765,8 +765,8 @@ export async function validerAutreVersement(paiementId: string) {
     include: { NumeroEntreeCaisse: true, Facture: { select: { id: true, total_ttc: true } } },
   });
   if (!paiement) return { success: false as const, error: "Versement introuvable" };
-  if (paiement.NumeroEntreeCaisse?.prefix_numero === "AC1") {
-    return { success: false as const, error: "Le premier versement est déjà validé" };
+  if (paiement.status_paiement === "ANNULE") {
+    return { success: false as const, error: "Ce versement est annulé" };
   }
   if (paiement.status_paiement !== "PAYE") {
     await prisma.paiement.update({
@@ -789,6 +789,9 @@ export async function validerAutreVersement(paiementId: string) {
     },
   });
   revalidatePath("/commercial/dossier-clientele", "layout");
+  revalidatePath("/responsablecommercial/dossier-clientele", "layout");
+  revalidatePath("/responsablecommercial/versement-client");
+  revalidatePath("/responsablecommercial/versement-client-deja-valide");
   return { success: true as const };
 }
 

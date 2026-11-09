@@ -1,11 +1,9 @@
-import React from 'react'
+import { getClientsVersement } from "@/lib/actions/versement";
+import VersementSuivi from "./VersementSuivi";
 
-const page = () => {
-  return (
-    <div>
-        <h1>Versement</h1>
-    </div>
-  )
+export const dynamic = "force-dynamic";
+
+export default async function VersementPage() {
+  const clients = await getClientsVersement();
+  return <VersementSuivi clients={clients} />;
 }
-
-export default page

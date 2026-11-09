@@ -24,6 +24,7 @@ import {
   Target,
   UserCheck,
   Users,
+  Wallet,
   Warehouse,
   X,
 } from "lucide-react";
@@ -39,11 +40,13 @@ import {
 import { countBonsAValider } from "@/lib/actions/bondecommande";
 import { countContratsAValider } from "@/lib/actions/contrat-vente";
 import { countProformasAValider } from "@/lib/actions/facture";
+import { countVersementsEnAttente } from "@/lib/actions/versement";
 
 const PROFORMAS_A_VALIDER = "/responsablecommercial/proformas";
 const BONS_A_VALIDER = "/responsablecommercial/bon-de-commande";
 const CONTRATS_A_VALIDER = "/responsablecommercial/contrat-de-vente";
 const ACCORDS_A_VALIDER = "/responsablecommercial/bon-pour-accord";
+const VERSEMENTS_A_VALIDER = "/responsablecommercial/versement-client";
 
 type Leaf = {
   id: string;
@@ -136,6 +139,15 @@ const sections: Section[] = [
           { id: "accords-done", icon: BadgeCheck, label: "Déjà validé", hint: "Accord déjà validé", href: "/responsablecommercial/bon-pour-accord-deja-valide" },
         ],
       },
+      {
+        id: "versement-client",
+        icon: Wallet,
+        label: "Versements",
+        children: [
+          { id: "versement-client-wait", icon: Wallet, label: "À valider", hint: "Versement client à valider", href: VERSEMENTS_A_VALIDER, badge: true },
+          { id: "versement-client-done", icon: Wallet, label: "Déjà validé", hint: "Versement client déjà validé", href: "/responsablecommercial/versement-client-deja-valide" },
+        ],
+      },
       { id: "signature", icon: PenLine, label: "Signature", href: "/responsablecommercial/signature" },
     ],
   },
@@ -192,20 +204,25 @@ const SidebarRespoCommercial = ({
   const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({});
-  const [counts, setCounts] = useState({ proformas: 0, bons: 0, contrats: 0, accords: 0 });
+  const [counts, setCounts] = useState({ proformas: 0, bons: 0, contrats: 0, accords: 0, versements: 0 });
   const normalizedQuery = query.trim().toLowerCase();
 
   useEffect(() => {
     let cancelled = false;
     const load = () => {
-      Promise.all([countProformasAValider(), countBonsAValider(), countContratsAValider()])
-        .then(([proformas, bons, contrats]) => {
+      Promise.all([
+        countProformasAValider(),
+        countBonsAValider(),
+        countContratsAValider(),
+        countVersementsEnAttente(),
+      ])
+        .then(([proformas, bons, contrats, versements]) => {
           if (cancelled) return;
-          setCounts({ proformas, bons, contrats, accords: bons });
+          setCounts({ proformas, bons, contrats, accords: bons, versements });
         })
         .catch(() => {
           if (cancelled) return;
-          setCounts({ proformas: 0, bons: 0, contrats: 0, accords: 0 });
+          setCounts({ proformas: 0, bons: 0, contrats: 0, accords: 0, versements: 0 });
         });
     };
     load();
@@ -213,6 +230,7 @@ const SidebarRespoCommercial = ({
     window.addEventListener("bons-a-valider-changed", load);
     window.addEventListener("contrats-a-valider-changed", load);
     window.addEventListener("accords-a-valider-changed", load);
+    window.addEventListener("versements-a-valider-changed", load);
     window.addEventListener("focus", load);
     return () => {
       cancelled = true;
@@ -220,6 +238,7 @@ const SidebarRespoCommercial = ({
       window.removeEventListener("bons-a-valider-changed", load);
       window.removeEventListener("contrats-a-valider-changed", load);
       window.removeEventListener("accords-a-valider-changed", load);
+      window.removeEventListener("versements-a-valider-changed", load);
       window.removeEventListener("focus", load);
     };
   }, [pathname]);
@@ -229,6 +248,7 @@ const SidebarRespoCommercial = ({
     if (href === BONS_A_VALIDER) return counts.bons;
     if (href === CONTRATS_A_VALIDER) return counts.contrats;
     if (href === ACCORDS_A_VALIDER) return counts.accords;
+    if (href === VERSEMENTS_A_VALIDER) return counts.versements;
     return 0;
   };
 

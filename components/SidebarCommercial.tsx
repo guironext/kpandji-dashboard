@@ -24,7 +24,6 @@ import {
   MailCheck,
   Megaphone,
   MessageSquare,
-  Package,
   PenLine,
   Receipt,
   ScrollText,
@@ -32,7 +31,6 @@ import {
   ShoppingCart,
   Stamp,
   Target,
-  Truck,
   TrendingUp,
   UserCheck,
   Users,
@@ -157,6 +155,7 @@ const sections: Section[] = [
         children: [
           { id: "fac-lettre-commande", icon: PenLine, label: "À valider", hint: "Lettre à valider", href: "/commercial/lettre-commande" },
           { id: "fac-lettre-commande-deja-valide", icon: MailCheck, label: "Déjà validée", hint: "Lettre déjà validée", href: "/commercial/lettre-commande-deja-valide" },
+          
         ],
       },
       {
@@ -170,15 +169,7 @@ const sections: Section[] = [
       },
     ],
   },
-  {
-    id: "logistique",
-    label: "Logistique",
-    icon: Truck,
-    entries: [
-      { id: "log-modeles", icon: Car, label: "Modèles Voitures", href: "/commercial/ajouter-modele" },
-      { id: "log-accessoires", icon: Package, label: "Accessoires", href: "/commercial/ajouter-accessoires" },
-    ],
-  },
+  
   {
     id: "reports",
     label: "Rapports",
@@ -188,6 +179,7 @@ const sections: Section[] = [
       { id: "rep-versement", icon: Landmark, label: "Suivi versement", href: "/commercial/versement" },
     ],
   },
+  
   {
     id: "demande",
     label: "Décaissement",
