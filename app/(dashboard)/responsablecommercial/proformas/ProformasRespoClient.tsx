@@ -21,12 +21,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronLeft, ChevronRight, Edit2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Edit2,
+  FileSpreadsheet,
+  Loader2,
+} from "lucide-react";
 import {
   getProformas,
+  getAllFactures,
   deleteFacture,
   validateFactureRespoCom,
 } from "@/lib/actions/facture";
+import { downloadFacturesExcel } from "@/lib/exportFactureExcel";
 import { getAllAccessoires } from "@/lib/actions/accessoire";
 import {
   getUserSignature,
@@ -305,6 +313,7 @@ export default function ProformasRespoClient({
     null,
   );
   const [validatingId, setValidatingId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 1;
   const paginationScrollRef = useRef<HTMLDivElement>(null);
@@ -742,6 +751,23 @@ export default function ProformasRespoClient({
     }
   };
 
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const result = await getAllFactures();
+      if (result.success && result.data) {
+        downloadFacturesExcel(result.data as never[]);
+        toast.success("Export Excel généré avec succès");
+      } else {
+        toast.error("Aucune facture à exporter");
+      }
+    } catch {
+      toast.error("Erreur lors de l'export Excel");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (commercialGroups.length === 0) {
     return (
       <div className="flex flex-col w-full bg-gradient-to-br from-amber-50 via-white to-orange-50 p-6">
@@ -847,6 +873,23 @@ export default function ProformasRespoClient({
                 : currentData[0]?.validationRespoCom === "VALIDATED"
                   ? "PROFORMA VALIDEE"
                   : "Valider Proforma"}
+            </Button>
+            <Button
+              onClick={handleExportExcel}
+              disabled={exporting}
+              className="bg-green-600 hover:bg-green-700 text-white font-bold border-2 border-green-700 shadow-lg disabled:opacity-50"
+            >
+              {exporting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Export...
+                </>
+              ) : (
+                <>
+                  <FileSpreadsheet className="w-4 h-4 mr-2" />
+                  Exporter les factures Excel
+                </>
+              )}
             </Button>
           </div>
         </div>

@@ -198,6 +198,7 @@ export async function getAllFactures() {
     const factures = await prisma.facture.findMany({
       include: {
         Client: true,
+        Client_entreprise: true,
         User: true,
         Voiture: {
           include: {
@@ -209,12 +210,37 @@ export async function getAllFactures() {
             VoitureModel: true,
           },
         },
+        Accessoire: true,
+        Paiement: {
+          select: {
+            avance_payee: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    // Convert Decimal fields to numbers
-    const serializedFactures = (factures as unknown[]).map(serializeFacture);
+    // Recalculate avance_payee and reste_payer based on actual payments
+    const facturesWithRecalculated = (factures as unknown[]).map((facture: unknown) => {
+      const f = facture as Record<string, unknown> & {
+        Paiement?: Array<{ avance_payee: Decimal | number }>;
+        total_ttc: Decimal | number;
+        reste_payer: Decimal | number;
+        avance_payee: Decimal | number;
+      };
+      const totalPaid = (f.Paiement || []).reduce(
+        (sum: number, paiement) => sum + Number(paiement.avance_payee),
+        0,
+      );
+      const totalTtc = Number(f.total_ttc);
+      return {
+        ...f,
+        avance_payee: totalPaid,
+        reste_payer: Math.max(0, totalTtc - totalPaid),
+      };
+    });
+
+    const serializedFactures = facturesWithRecalculated.map(serializeFacture);
 
     return { success: true, data: serializedFactures };
   } catch (error) {

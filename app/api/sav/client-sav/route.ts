@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isNumeroDossierConflict, nextNumeroDossierSav } from "@/lib/sav/numeroDossierSav";
 
 export const dynamic = "force-dynamic";
 
@@ -34,17 +35,28 @@ export async function POST(request: Request) {
       );
     }
 
-    const client = await prisma.clientSAV.create({
-      data: {
-        nom,
-        prenom,
-        email: email || null,
-        contact,
-        entreprise: entreprise || null,
-        localisation: localisation || null,
-        secteur_activite: secteur_activite || null,
-      },
-    });
+    let client = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const numeroDossier = await nextNumeroDossierSav(prisma);
+      try {
+        client = await prisma.clientSAV.create({
+          data: {
+            numeroDossier,
+            nom,
+            prenom,
+            email: email || null,
+            contact,
+            entreprise: entreprise || null,
+            localisation: localisation || null,
+            secteur_activite: secteur_activite || null,
+          },
+        });
+        break;
+      } catch (error) {
+        if (isNumeroDossierConflict(error) && attempt < 4) continue;
+        throw error;
+      }
+    }
     return NextResponse.json({ success: true, data: client });
   } catch (error) {
     console.error("API createClientSAV error:", error);

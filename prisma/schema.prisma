@@ -1815,6 +1815,7 @@ model GoodiesBrochuresAttribution {
 
 model ClientSAV {
   id               String       @id @default(uuid())
+  numeroDossier    String       @unique
   nom              String
   prenom           String
   email            String?
@@ -1822,9 +1823,10 @@ model ClientSAV {
   entreprise       String?
   localisation     String?
   secteur_activite String?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
   VoitureSAV       VoitureSAV[]
+  FicheReception   FicheReception[]
 }
 
 model VoitureSAV {
@@ -1846,6 +1848,8 @@ model VoitureSAV {
   GarantieSAV                  GarantieSAV[]
   StatutGarantie               StatutGarantieSAV              @default(EN_COURS)
   deplacementSAV               DeplacementSAV                 @default(ARRIVEE)
+  /// Étape courante du travail : fiche de réception, diagnostique, ordre, maintenance, facture, sortie.
+  etapeJob                     String                         @default("FICHE_RECEPTION")
   VisuelDefaut                 VisuelDefaut[]
   RapportMaintenanceSAV        RapportMaintenanceSAV[]
   CheckListsSAV                CheckListsSAV[]
@@ -1855,6 +1859,7 @@ model VoitureSAV {
   ClientSAV                    ClientSAV                      @relation(fields: [clientSAVId], references: [id], onDelete: Cascade)
   diagnosticOffert             DiagnosticOffert[]
   InterventionDiagnosticOffert InterventionDiagnosticOffert[]
+  FicheReception               FicheReception[]
 }
 
 model VoitureSavGarantie {
@@ -1865,6 +1870,71 @@ model VoitureSavGarantie {
   immatriculation  String
   garantieSAVbadge Boolean      @default(true)
   VoitureSAV       VoitureSAV[]
+}
+
+/// Fiche de réception véhicule (SAV), liée à un client et/ou une voiture.
+model FicheReception {
+  id        String   @id @default(uuid())
+  numero    String   @unique
+  date      DateTime @default(now())
+  heure     String?
+  receptionnaire String?
+
+  clientSAVId  String?
+  ClientSAV    ClientSAV?  @relation(fields: [clientSAVId], references: [id], onDelete: SetNull)
+  voitureSAVId String?
+  VoitureSAV   VoitureSAV? @relation(fields: [voitureSAVId], references: [id], onDelete: SetNull)
+
+  nomPrenom String?
+  telephone String?
+  email     String?
+  adresse   String?
+  societe   String?
+
+  marque          String?
+  modele          String?
+  versionAnnee    String?
+  immatriculation String?
+  vinChassis      String?
+  couleur         String?
+  kilometrage     Int?
+  carburant       String?
+  niveauCarburant String?
+
+  motifs     Json    @default("[]")
+  motifAutre String?
+  symptomes  String?
+
+  controles         Json    @default("{}")
+  accessoires       Json    @default("[]")
+  autresAccessoires String?
+
+  travaux              Json    @default("[]")
+  diagnosticTechnicien String?
+  pieces               Json    @default("[]")
+
+  mainOeuvre    Int?
+  montantPieces Int?
+  divers        Int?
+  total         Int?
+
+  statutDevis    String?
+  dateDebut      DateTime?
+  dateLivraison  DateTime?
+  heureLivraison String?
+
+  nomReceptionnaire      String?
+  fonctionReceptionnaire String?
+  nomClientValidation    String?
+  signatureReceptionnaire String?
+  signatureClient         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clientSAVId])
+  @@index([voitureSAVId])
+  @@index([date])
 }
 
 enum DeplacementSAV {

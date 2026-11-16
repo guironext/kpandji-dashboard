@@ -52,16 +52,8 @@ next-env.d.ts
 # clerk configuration (can include secrets)
 /.clerk/
 
-/lib/generated/prisma
-
-/lib/generated/prisma
-
-/lib/generated/prisma
-
-/lib/generated/prisma
-
-/lib/generated/prisma
-
-/lib/generated/prisma
+# Backup files
+*.bak
+*.bak[0-9]*
 
 /lib/generated/prisma

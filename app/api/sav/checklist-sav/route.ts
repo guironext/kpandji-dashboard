@@ -124,12 +124,44 @@ function asOptionalDate(value: unknown): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-/** GET latest checklist for a voitureSAV */
+/** GET — list all RECEPTION checklists (when ?list=all) or latest checklist for a voitureSAV */
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const voitureSAVId = searchParams.get("voitureSAVId");
     const type = searchParams.get("type");
+    const listAll = searchParams.get("list") === "all";
+
+    // ── List all RECEPTION checklists with voiture + client ──
+    if (listAll) {
+      const checklists = await prisma.checkListsSAV.findMany({
+        where: {
+          type: "RECEPTION",
+        },
+        include: {
+          voitureSAV: {
+            include: {
+              ClientSAV: {
+                select: {
+                  id: true,
+                  nom: true,
+                  prenom: true,
+                  contact: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { updatedAt: "desc" },
+      });
+
+      const withPhotos = await Promise.all(
+        checklists.map((c) => attachCheckListPhotos(c)),
+      );
+
+      return NextResponse.json({ success: true, data: withPhotos });
+    }
+
     if (!voitureSAVId) {
       return NextResponse.json(
         { success: false, error: "voitureSAVId requis" },
