@@ -199,7 +199,13 @@ export async function POST(request: Request) {
     );
 
     if (shouldMarkDiagnosticFini) {
-      await setVoitureSavStatutSql(voitureSAVId, "DIAGNOSTIC_FINI");
+      try {
+        await setVoitureSavStatutSql(voitureSAVId, "DIAGNOSTIC_FINI");
+      } catch (statutError) {
+        console.error("API saveDiagnosticArrivee statut update error:", statutError);
+        // Non-fatal: the diagnostic data was saved successfully,
+        // just the statut update failed.
+      }
     }
 
     const saved = await prisma.diagnosticArrivee.findMany({

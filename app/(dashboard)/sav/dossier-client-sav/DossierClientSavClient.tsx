@@ -32,6 +32,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Trash2,
   User,
   X,
   Zap,
@@ -239,6 +240,13 @@ export default function DossierClientSavClient() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState(emptyForm);
 
+  // Delete confirmation dialog state
+  const [deleteTarget, setDeleteTarget] = useState<DossierClient | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // New dossier from existing state
+  const [creatingFrom, setCreatingFrom] = useState<DossierClient | null>(null);
+
   const loadDossiers = useCallback(async () => {
     setLoading(true);
     try {
@@ -363,6 +371,61 @@ export default function DossierClientSavClient() {
       );
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(
+        `/api/sav/dossier-client-sav/${deleteTarget.id}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Erreur lors de la suppression");
+      }
+      toast.success(
+        `Dossier ${deleteTarget.numeroDossier} supprimé`
+      );
+      setDeleteTarget(null);
+      await loadDossiers();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Erreur lors de la suppression"
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function handleCreateFromExisting(dossier: DossierClient) {
+    setCreatingFrom(dossier);
+    try {
+      const res = await fetch(`/api/sav/dossier-client-sav/${dossier.id}`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(
+          json.error || "Erreur lors de la création du nouveau dossier"
+        );
+      }
+      toast.success(
+        json.data?.numeroDossier
+          ? `Nouveau dossier n° ${json.data.numeroDossier} créé pour ${dossier.prenom} ${dossier.nom}`
+          : "Nouveau dossier créé"
+      );
+      await loadDossiers();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Erreur lors de la création du nouveau dossier"
+      );
+    } finally {
+      setCreatingFrom(null);
     }
   }
 
@@ -494,12 +557,50 @@ export default function DossierClientSavClient() {
         ) : (
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((dossier) => (
-              <Link
+              <div
                 key={dossier.id}
-                href={`/sav/dossier-client-sav/${dossier.id}`}
-                aria-label={`Ouvrir le dossier ${dossier.numeroDossier}`}
-                className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2"
+                className="group relative rounded-2xl focus-within:outline-none"
               >
+                {/* Action buttons overlay */}
+                <div className="absolute right-2 top-2 z-20 flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleCreateFromExisting(dossier);
+                    }}
+                    disabled={creatingFrom?.id === dossier.id}
+                    title="Créer un nouveau dossier pour ce client et cette voiture"
+                    aria-label="Créer un nouveau dossier"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white shadow-md transition hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {creatingFrom?.id === dossier.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setDeleteTarget(dossier);
+                    }}
+                    title="Supprimer ce dossier"
+                    aria-label="Supprimer le dossier"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-600 text-white shadow-md transition hover:bg-red-700"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <Link
+                  href={`/sav/dossier-client-sav/${dossier.id}`}
+                  aria-label={`Ouvrir le dossier ${dossier.numeroDossier}`}
+                  className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2"
+                >
                 <DossierJaune
                   numero={dossier.numeroDossier}
                   className="transition duration-200 group-hover:-translate-y-1"
@@ -554,7 +655,8 @@ export default function DossierClientSavClient() {
                     </div>
                   </div>
                 </DossierJaune>
-              </Link>
+                </Link>
+              </div>
             ))}
           </div>
         )}
@@ -847,6 +949,73 @@ export default function DossierClientSavClient() {
               </div>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirmation dialog */}
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(next) => {
+          if (!next && !deleting) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="max-w-md overflow-hidden rounded-2xl border-0 bg-white p-0 shadow-2xl">
+          <div className="bg-red-600 px-5 py-4 text-white">
+            <DialogTitle className="text-lg font-semibold">
+              Supprimer le dossier
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-sm text-red-100">
+              Cette action est irréversible.
+            </DialogDescription>
+          </div>
+          <div className="space-y-4 px-5 py-5">
+            <div className="rounded-xl bg-red-50 p-4 ring-1 ring-red-200">
+              <p className="text-sm text-red-900">
+                Vous êtes sur le point de supprimer le dossier{" "}
+                <span className="font-semibold">
+                  {deleteTarget?.numeroDossier}
+                </span>{" "}
+                de{" "}
+                <span className="font-semibold">
+                  {deleteTarget?.prenom} {deleteTarget?.nom}
+                </span>
+                .
+              </p>
+              <p className="mt-2 text-xs text-red-700">
+                Le client, la voiture et toutes les données rattachées seront
+                définitivement supprimés.
+              </p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="h-10 rounded-xl"
+              >
+                Annuler
+              </Button>
+              <Button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="h-10 rounded-xl bg-red-600 px-5 hover:bg-red-700"
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Suppression...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Supprimer
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

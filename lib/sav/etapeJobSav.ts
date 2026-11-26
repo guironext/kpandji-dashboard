@@ -1,5 +1,7 @@
 export const ETAPES_JOB_SAV = [
   "FICHE_RECEPTION",
+  "CONTROLE_VERIFICATION",
+  "EQUIPE_EN_CHARGE",
   "DIAGNOSTIQUE_ARRIVEE",
   "DIAGNOSTIQUE_TECHNIQUE",
   "ORDRE_REPARATION",
@@ -43,6 +45,18 @@ export const JOB_FLOW: JobStep[] = [
       "Ouverture du dossier à l'entrée du véhicule : identification, motif et état constaté.",
   },
   {
+    id: "CONTROLE_VERIFICATION",
+    label: "Contrôle à l'arrivée",
+    detail:
+      "Récapitulatif des points de contrôle vérifiés sur le véhicule lors de la réception.",
+  },
+  {
+    id: "EQUIPE_EN_CHARGE",
+    label: "Équipe en charge",
+    detail:
+      "Désignation de l'équipe et du responsable technique qui prennent en charge le véhicule.",
+  },
+  {
     id: "DIAGNOSTIQUE_ARRIVEE",
     label: "Diagnostique à l'arrivée",
     detail:
@@ -50,7 +64,7 @@ export const JOB_FLOW: JobStep[] = [
   },
   {
     id: "DIAGNOSTIQUE_TECHNIQUE",
-    label: "Diagnostique technique",
+    label: "Voiture Pré-réparation",
     detail:
       "Analyse technique des défauts constatés et des interventions à prévoir.",
   },

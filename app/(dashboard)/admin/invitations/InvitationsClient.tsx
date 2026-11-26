@@ -29,6 +29,7 @@ export type UserListRow = {
   email: string;
   role: UserRole;
   department: string | null;
+  position: string | null;
   telephone: string | null;
   isActive: boolean;
   createdAt: string;
@@ -364,6 +365,7 @@ export default function InvitationsClient({ users = [], currentClerkId = null }:
                     <th className="px-4 py-3">Nom</th>
                     <th className="px-4 py-3">Email</th>
                     <th className="px-4 py-3">Rôle</th>
+                    <th className="px-4 py-3">Fonction</th>
                     <th className="px-4 py-3">Département</th>
                     <th className="px-4 py-3">Téléphone</th>
                     <th className="px-4 py-3">Inscrit le</th>
@@ -388,6 +390,7 @@ export default function InvitationsClient({ users = [], currentClerkId = null }:
                           {getRoleLabel(u.role)}
                         </span>
                       </td>
+                      <td className="px-4 py-3 text-gray-600">{u.position || "—"}</td>
                       <td className="px-4 py-3 text-gray-600">{u.department || "—"}</td>
                       <td className="px-4 py-3 text-gray-600">{u.telephone || "—"}</td>
                       <td className="px-4 py-3 text-gray-600">{formatDate(u.createdAt)}</td>
@@ -414,7 +417,7 @@ export default function InvitationsClient({ users = [], currentClerkId = null }:
                         </div>
                       </div>
                     </div>
-                    <p className="mt-2 text-xs text-gray-500">{[u.department, u.telephone, `Inscrit le ${formatDate(u.createdAt)}`].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-2 text-xs text-gray-500">{[u.position, u.department, u.telephone, `Inscrit le ${formatDate(u.createdAt)}`].filter(Boolean).join(" · ")}</p>
                     <div className="mt-3 border-t pt-3"><UserActions user={u} isSelf={u.clerkId === currentClerkId} /></div>
                   </div>
                 </li>

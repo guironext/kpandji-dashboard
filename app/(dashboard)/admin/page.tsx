@@ -3,7 +3,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import type { InvitationStatus } from "@prisma/client";
 import {
   Users, UserCheck, UserX, Clock, Send, BadgeCheck, Mail, ArrowRight,
-  CalendarDays, FileText, Fingerprint, ShieldCheck,
+  CalendarDays, FileText, Fingerprint, ShieldCheck, UserCog,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getRoleLabel } from "@/lib/role-labels";
@@ -97,11 +97,19 @@ export default async function AdminDashboard() {
         <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="text-base font-semibold text-gray-900">Actions rapides</h2>
           <div className="mt-4 space-y-2">
+            <Link href="/admin/invitations" className="flex min-h-14 items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 hover:bg-blue-100">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white"><UserCog className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-gray-900">Gérer les utilisateurs</span>
+                <span className="block text-xs text-gray-600">Voir, modifier, désactiver, supprimer</span>
+              </span>
+              <ArrowRight className="h-4 w-4 text-blue-700" />
+            </Link>
             <Link href="/admin/invitations" className="flex min-h-14 items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 hover:bg-amber-100">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-gray-900"><Mail className="h-5 w-5" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-gray-900">Invitations & utilisateurs</span>
-                <span className="block text-xs text-gray-600">Inviter, valider, modifier, désactiver</span>
+                <span className="block text-sm font-semibold text-gray-900">Inviter un collaborateur</span>
+                <span className="block text-xs text-gray-600">Envoyer une invitation par email avec un rôle</span>
               </span>
               <ArrowRight className="h-4 w-4 text-amber-700" />
             </Link>

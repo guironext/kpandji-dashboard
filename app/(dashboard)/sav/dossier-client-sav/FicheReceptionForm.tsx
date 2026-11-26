@@ -60,28 +60,8 @@ const ACCESSOIRE_OPTIONS = [
   { key: "manuel", label: "Manuel utilisateur" },
 ] as const;
 
-const CONTROLE_POINTS = [
-  { key: "carrosserie", label: "Carrosserie" },
-  { key: "pareBrise", label: "Pare-brise" },
-  { key: "pneus", label: "Pneus" },
-  { key: "jantes", label: "Jantes" },
-  { key: "eclairage", label: "Éclairage" },
-  { key: "batterie", label: "Batterie" },
-  { key: "climatisation", label: "Climatisation" },
-  { key: "essuieGlaces", label: "Essuie-glaces" },
-  { key: "freins", label: "Freins" },
-  { key: "direction", label: "Direction" },
-  { key: "suspension", label: "Suspension" },
-  { key: "interieur", label: "Intérieur" },
-] as const;
-
-const ETAT_OPTIONS = [
-  { key: "OK", label: "OK" },
-  { key: "ANOM", label: "Anom." },
-  { key: "NA", label: "N/A" },
-] as const;
-
 /* ─── Collapsible section ─── */
+
 function CollapsibleSection({
   num,
   title,
@@ -118,35 +98,6 @@ function CollapsibleSection({
         </div>
       ) : null}
     </div>
-  );
-}
-
-function EtatBadge({
-  value,
-  active,
-  onClick,
-}: {
-  value: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "rounded-md px-2.5 py-1 text-[11px] font-medium transition sm:text-xs",
-        active
-          ? value === "OK"
-            ? "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300"
-            : value === "ANOM"
-              ? "bg-red-100 text-red-700 ring-1 ring-red-300"
-              : "bg-slate-200 text-slate-600 ring-1 ring-slate-300"
-          : "bg-slate-50 text-slate-300 hover:bg-slate-100",
-      )}
-    >
-      {value === "ANOM" ? "Anom." : value}
-    </button>
   );
 }
 
@@ -413,25 +364,11 @@ export default function FicheReceptionForm({
   const [motifAutre, setMotifAutre] = useState("");
   const [symptomes, setSymptomes] = useState("");
 
-  // Section 4 — Controles
-  const [controles, setControles] = useState<Record<string, { etat: string; observation: string }>>(
-    () => {
-      const init: Record<string, { etat: string; observation: string }> = {};
-      for (const p of CONTROLE_POINTS) init[p.key] = { etat: "", observation: "" };
-      return init;
-    },
-  );
-
-  // Section 5 — Accessoires
+  // Section 4 — Accessoires
   const [accessoires, setAccessoires] = useState<string[]>([]);
   const [autresAccessoires, setAutresAccessoires] = useState("");
 
-  // Section 6 — Travaux
-  const [travaux, setTravaux] = useState<{ demande: string; observation: string; statut: string }[]>(
-    Array.from({ length: 5 }, () => ({ demande: "", observation: "", statut: "" })),
-  );
-
-  // Section 7 — Validation
+  // Section 5 — Validation
   const [nomReceptionnaire, setNomReceptionnaire] = useState("");
   const [fonctionReceptionnaire, setFonctionReceptionnaire] = useState("");
   const [signatureReceptionnaire, setSignatureReceptionnaire] = useState<string | null>(null);
@@ -450,16 +387,6 @@ export default function FicheReceptionForm({
 
   function toggleArrayItem(arr: string[], value: string): string[] {
     return arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value];
-  }
-
-  function toggleControleEtat(key: string, etat: string) {
-    setControles((prev) => ({
-      ...prev,
-      [key]: {
-        ...prev[key],
-        etat: prev[key]?.etat === etat ? "" : etat,
-      },
-    }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -489,10 +416,8 @@ export default function FicheReceptionForm({
       motifs,
       motifAutre,
       symptomes,
-      controles,
       accessoires,
       autresAccessoires,
-      travaux: travaux.filter((t) => t.demande || t.observation),
       nomReceptionnaire,
       fonctionReceptionnaire,
       signatureReceptionnaire,
@@ -686,87 +611,8 @@ export default function FicheReceptionForm({
         </div>
       </CollapsibleSection>
 
-      {/* ── Section 4 — Contrôle ── */}
-      <CollapsibleSection num={4} title="Contrôle à la réception">
-        {/* Mobile: card layout */}
-        <div className="space-y-2 sm:hidden">
-          {CONTROLE_POINTS.map((point) => (
-            <div key={point.key} className="rounded-lg border border-slate-100 bg-slate-50/50 p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-slate-700">{point.label}</span>
-                <div className="flex gap-1">
-                  {ETAT_OPTIONS.map((etat) => (
-                    <EtatBadge
-                      key={etat.key}
-                      value={etat.key}
-                      active={controles[point.key]?.etat === etat.key}
-                      onClick={() => toggleControleEtat(point.key, etat.key)}
-                    />
-                  ))}
-                </div>
-              </div>
-              <Input
-                value={controles[point.key]?.observation ?? ""}
-                onChange={(e) =>
-                  setControles((prev) => ({
-                    ...prev,
-                    [point.key]: { ...prev[point.key], observation: e.target.value },
-                  }))
-                }
-                placeholder="Observation..."
-                className="mt-2 h-8 text-xs"
-              />
-            </div>
-          ))}
-        </div>
-        {/* Desktop: table layout */}
-        <div className="hidden overflow-x-auto sm:block">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-400">
-                <th className="py-1.5 pr-3 font-medium">Point</th>
-                <th className="px-1 py-1.5 font-medium">État</th>
-                <th className="py-1.5 pl-3 font-medium">Observations</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CONTROLE_POINTS.map((point) => (
-                <tr key={point.key} className="border-b border-slate-50">
-                  <td className="py-1.5 pr-3 font-medium text-slate-700">{point.label}</td>
-                  <td className="px-1 py-1.5">
-                    <div className="flex gap-1">
-                      {ETAT_OPTIONS.map((etat) => (
-                        <EtatBadge
-                          key={etat.key}
-                          value={etat.key}
-                          active={controles[point.key]?.etat === etat.key}
-                          onClick={() => toggleControleEtat(point.key, etat.key)}
-                        />
-                      ))}
-                    </div>
-                  </td>
-                  <td className="py-1.5 pl-3">
-                    <Input
-                      value={controles[point.key]?.observation ?? ""}
-                      onChange={(e) =>
-                        setControles((prev) => ({
-                          ...prev,
-                          [point.key]: { ...prev[point.key], observation: e.target.value },
-                        }))
-                      }
-                      placeholder="—"
-                      className="h-7 text-xs"
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CollapsibleSection>
-
-      {/* ── Section 5 — Accessoires ── */}
-      <CollapsibleSection num={5} title="Accessoires et documents remis">
+      {/* ── Section 4 — Accessoires ── */}
+      <CollapsibleSection num={4} title="Accessoires et documents remis">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {ACCESSOIRE_OPTIONS.map((opt) => (
             <CheckChip
@@ -787,60 +633,8 @@ export default function FicheReceptionForm({
         </div>
       </CollapsibleSection>
 
-      {/* ── Section 6 — Travaux ── */}
-      <CollapsibleSection num={6} title="Travaux demandés / Ordre de travail">
-        <div className="space-y-1.5">
-          {travaux.map((row, idx) => (
-            <div
-              key={idx}
-              className="flex flex-col gap-1.5 rounded-lg bg-slate-50/50 p-2 sm:grid sm:grid-cols-12 sm:items-center sm:gap-1.5 sm:px-2 sm:py-1"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-200 text-[10px] font-bold text-slate-500">
-                  {idx + 1}
-                </span>
-                <Input
-                  value={row.demande}
-                  onChange={(e) =>
-                    setTravaux((prev) =>
-                      prev.map((t, i) => (i === idx ? { ...t, demande: e.target.value } : t)),
-                    )
-                  }
-                  placeholder="Travail demandé..."
-                  className="h-8 flex-1 text-xs"
-                />
-              </div>
-              <Input
-                value={row.observation}
-                onChange={(e) =>
-                  setTravaux((prev) =>
-                    prev.map((t, i) => (i === idx ? { ...t, observation: e.target.value } : t)),
-                  )
-                }
-                placeholder="Obs. / diagnostic..."
-                className="h-8 text-xs sm:col-span-5"
-              />
-              <select
-                value={row.statut}
-                onChange={(e) =>
-                  setTravaux((prev) =>
-                    prev.map((t, i) => (i === idx ? { ...t, statut: e.target.value } : t)),
-                  )
-                }
-                className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs sm:col-span-3"
-              >
-                <option value="">— Statut —</option>
-                <option value="A_FAIRE">À faire</option>
-                <option value="EN_COURS">En cours</option>
-                <option value="TERMINE">Terminé</option>
-              </select>
-            </div>
-          ))}
-        </div>
-      </CollapsibleSection>
-
-      {/* ── Section 7 — Validation et signatures ── */}
-      <CollapsibleSection num={7} title="Validation et signatures" defaultOpen>
+      {/* ── Section 5 — Validation et signatures ── */}
+      <CollapsibleSection num={5} title="Validation et signatures" defaultOpen>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* Left — Réceptionnaire */}
           <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3">

@@ -45,6 +45,7 @@ export default function UserActions({ user, isSelf }: { user: UserListRow; isSel
     lastName: user.lastName,
     role: user.role as UserRole,
     department: user.department ?? "",
+    position: user.position ?? "",
     telephone: user.telephone ?? "",
   });
 
@@ -58,7 +59,7 @@ export default function UserActions({ user, isSelf }: { user: UserListRow; isSel
   };
 
   const openEdit = () => {
-    setForm({ firstName: user.firstName, lastName: user.lastName, role: user.role, department: user.department ?? "", telephone: user.telephone ?? "" });
+    setForm({ firstName: user.firstName, lastName: user.lastName, role: user.role, department: user.department ?? "", position: user.position ?? "", telephone: user.telephone ?? "" });
     setMode("edit");
   };
 
@@ -152,6 +153,7 @@ export default function UserActions({ user, isSelf }: { user: UserListRow; isSel
                 <Field label="Email" value={details.email} />
                 <Field label="Téléphone" value={details.telephone} />
                 <Field label="Département" value={details.department} />
+                <Field label="Fonction / Poste" value={details.position} />
                 <Field label="Rôle" value={getRoleLabel(details.role)} />
                 <Field label="Statut" value={details.isActive ? "Actif" : `Désactivé le ${fmt(details.disabledAt)}`} />
                 <Field label="Inscrit le" value={fmt(details.createdAt)} />
@@ -204,6 +206,7 @@ export default function UserActions({ user, isSelf }: { user: UserListRow; isSel
               )}
             </div>
             <div className="space-y-1"><Label>Département</Label><Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></div>
+            <div className="space-y-1"><Label>Fonction / Poste</Label><Input value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></div>
             <div className="space-y-1"><Label>Téléphone</Label><Input value={form.telephone} onChange={(e) => setForm({ ...form, telephone: e.target.value })} /></div>
           </div>
           <DialogFooter className={FOOT}>

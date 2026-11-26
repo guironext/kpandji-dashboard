@@ -10,6 +10,7 @@ async function persistOnboardedUser(
   role: string | UserRole,
   department?: string,
   telephone?: string,
+  position?: string,
   pending?: { invitedRole: UserRole },
 ) {
   // Invité : rôle EMPLOYEE (sans accès) tant que l'admin n'a pas validé ; rôle cible dans invitedRole
@@ -36,6 +37,7 @@ async function persistOnboardedUser(
       }),
       ...(department !== undefined && { department }),
       ...(telephone !== undefined && { telephone }),
+      ...(position !== undefined && { position }),
     },
   });
 
@@ -45,6 +47,7 @@ async function persistOnboardedUser(
     lastName: user.lastName,
     role: normalizedRole,
     department,
+    position,
     telephone,
   };
 
@@ -105,6 +108,7 @@ export async function completeUserOnboarding(
   clerkId: string,
   role: string | UserRole,
   telephone?: string,
+  position?: string,
 ) {
   try {
     const normalizedRole = normalizeUserRole(role);
@@ -114,7 +118,7 @@ export async function completeUserOnboarding(
         error: "Le rôle Admin ne peut pas être choisi à l'inscription.",
       };
     }
-    await persistOnboardedUser(clerkId, normalizedRole, department, telephone);
+    await persistOnboardedUser(clerkId, normalizedRole, department, telephone, position);
     return { success: true, role: normalizedRole };
   } catch (error) {
     console.error(error);
@@ -136,6 +140,7 @@ export async function completeInvitedOnboarding(
   token: string,
   department?: string,
   telephone?: string,
+  position?: string,
 ) {
   try {
     const { userId } = await auth();
@@ -160,7 +165,7 @@ export async function completeInvitedOnboarding(
       };
     }
 
-    await persistOnboardedUser(userId, UserRole.EMPLOYEE, department, telephone, {
+    await persistOnboardedUser(userId, UserRole.EMPLOYEE, department, telephone, position, {
       invitedRole: invitation.role,
     });
 

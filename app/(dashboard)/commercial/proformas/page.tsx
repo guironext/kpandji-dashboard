@@ -1360,16 +1360,16 @@ export default function Page() {
             <div class="footer">
               <div class="footer-conditions">
                 <p class="footer-conditions-title">CONDITIONS:</p>
-                <p style="color: ${conditionsTextColor};">60% d'accompte à la commande</p>
-                <p style="font-weight: 300; color: ${conditionsTextColor};">DELAIS DE PRODUCTION ET DE LIVRAISON: 4 MOIS</p>
+                <p style="color: ${conditionsTextColor};">40% d'accompte à la commande, 40% à l'arrivage des kits et 20% avant la livraison</p>
+                <p style="font-weight: 300; color: ${conditionsTextColor};">DELAIS DE PRODUCTION ET DE LIVRAISON: 3 MOIS</p>
                 <p style="color: ${conditionsTextColor};">SOLDE avant livraison</p>
               </div>
               <p style="color: #000; font-size: 8px; margin: 0;">
                 <span style="font-weight: bold;">Garantie: </span>
-                3 Ans ou 100.000 kilometres
+                3 Ans ou 100.000 kilomètres
               </p>
               <div class="footer-info">
-                <p>Abidjan, Cocody – Riviéra Palmerais – 06 BP 1255 Abidjan 06 / Tel : 00225 01 01 04 77 03</p>
+                <p>Abidjan, Cocody – Riviera Palmeraie – 06 BP 1255 Abidjan 06 / Tel : 00225 01 01 04 77 03</p>
                 <p>Email: info@kpandji.com RCCM : CI-ABJ-03-2022-B13-00710 / CC :2213233 – ECOBANK : CI059 01046 121659429001 46</p>
                 <p>kpandjiautomobiles@gmail.com / www.kpandji.com</p>
               </div>
@@ -1928,7 +1928,13 @@ export default function Page() {
 			</Dialog>
 
 			<div className="flex flex-col w-full bg-gradient-to-br from-amber-50 via-white to-orange-50">
+
+				
+				
+
+
 				<div className="bg-white rounded-lg shadow-2xl p-2">
+
 					<div className="flex w-full justify-between mb-6 print-hide">
 						<div className="flex gap-4">
 							<Button
@@ -2594,7 +2600,7 @@ export default function Page() {
 												Direction Commerciale
 											</div>
 											{getFactureSignature(facture) && (
-												<div className="relative w-48 h-20 -mt-3">
+												<div className="relative w-48 h-32 -mt-3">
 													<Image
 														src={getFactureSignature(facture) as string}
 														alt="Signature"
@@ -2645,11 +2651,11 @@ export default function Page() {
 								</p>
 
 								<p className={conditionsTextHidden ? "text-white" : "text-black"}>
-									60% d&apos;accompte à la commande
+									40% d&apos;accompte à la commande, 40% à l'arrivage des kits et 20% avant la livraison	
 								</p>
 								<p
 									className={`font-semibold ${conditionsTextHidden ? "text-white" : "text-black"}`}>
-									DELAIS DE PRODUCTION ET DE LIVRAISON: 4 MOIS
+									DELAIS DE PRODUCTION ET DE LIVRAISON: 3 MOIS
 								</p>
 								<p className={conditionsTextHidden ? "text-white" : "text-black"}>
 									SOLDE avant livraison
@@ -2662,7 +2668,7 @@ export default function Page() {
 
 							<div className="flex flex-col items-center w-full justify-center bg-green-50 rounded-b-lg text-[10px] border-t border-black text-black">
 								<p className="font-normal text-center">
-									Abidjan, Cocody – Riviéra Palmerais – 06 BP 1255 Abidjan 06 /
+									Abidjan, Cocody – Riviera Palmeraie – 06 BP 1255 Abidjan 06 /
 									Tel : 00225 01 01 04 77 03
 								</p>
 								<p className="font-normal text-center">

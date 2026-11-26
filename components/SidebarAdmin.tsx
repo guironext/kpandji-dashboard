@@ -8,6 +8,7 @@ import {
   Mail,
   Warehouse,
   FileTextIcon,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -25,7 +26,8 @@ const navCategories: { id: string; label: string; color: string; bg: string; ite
     bg: "#6366f11a", // indigo-500 @ 10% opacity
     items: [
       { id: 1, icon: <LayoutDashboard className={iconClass} />, label: "Dashboard", href: "/admin" },
-      { id: 100, icon: <Mail className={iconClass} />, label: "Invitations", href: "/admin/invitations" },
+      { id: 100, icon: <Users className={iconClass} />, label: "Utilisateurs", href: "/admin/invitations" },
+      { id: 101, icon: <Mail className={iconClass} />, label: "Invitations", href: "/admin/invitations#invitations" },
       { id: 13, icon: <LayoutDashboard className={iconClass} />, label: "Pointage", href: "/admin/pointage", soon: true },
       { id: 2, icon: <CalendarDays className={iconClass} />, label: "Agenda", href: "/admin/agenda", soon: true },
   

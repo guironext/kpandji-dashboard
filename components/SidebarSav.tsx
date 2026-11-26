@@ -3,15 +3,16 @@
 import {
   LayoutDashboard,
   SlidersHorizontal,
-  HardHat,
+  Users,
   Contact,
+  ClipboardCheck,
   Stethoscope,
-  Hammer,
-  FileText,
   Wrench,
+  FileText,
+  Settings2,
   BadgeCheck,
   Receipt,
-  CircleParking,
+  Car,
   PackagePlus,
   PackageSearch,
   ShoppingCart,
@@ -41,7 +42,7 @@ const navItems = [
   },
   {
     id: 3,
-    icon: HardHat,
+    icon: Users,
     label: "Personnel SAV",
     href: "/sav/personnel-sav",
     category: "main",
@@ -53,6 +54,21 @@ const navItems = [
     href: "/sav/dossier-client-sav",
     category: "operations",
   },
+  {
+    id: 5,
+    icon: ClipboardCheck,
+    label: "Contrôle réception",
+    href: "/sav/controle-reception",
+    category: "operations",
+  },
+
+   {
+    id: 19,
+    icon: Users,
+    label: "Equipe en charge",
+    href: "/sav/equipe-en-charge",
+    category: "operations",
+  },
 
   {
     id: 6,
@@ -61,9 +77,11 @@ const navItems = [
     href: "/sav/diagnostique-arrivee",
     category: "operations",
   },
+
+
   {
     id: 7,
-    icon: Hammer,
+    icon: Wrench,
     label: "Voiture Préparation",
     href: "/sav/voiture-reparation",
     category: "operations",
@@ -77,7 +95,7 @@ const navItems = [
   },
   {
     id: 9,
-    icon: Wrench,
+    icon: Settings2,
     label: "Maintenance",
     href: "/sav/maintenance",
     category: "operations",
@@ -98,7 +116,7 @@ const navItems = [
   },
   {
     id: 12,
-    icon: CircleParking,
+    icon: Car,
     label: "Voiture S.A.V",
     href: "/sav/voiture-sav",
     category: "operations",

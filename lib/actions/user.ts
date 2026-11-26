@@ -234,6 +234,9 @@ export async function getOrCreateUser(clerkId?: string) {
               telephone: clerkUser.publicMetadata?.telephone as
                 | string
                 | undefined,
+              position: clerkUser.publicMetadata?.position as
+                | string
+                | undefined,
             },
           }),
         );

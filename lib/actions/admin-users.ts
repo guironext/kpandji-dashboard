@@ -38,6 +38,7 @@ export type AdminUserDetails = {
   lastName: string;
   role: UserRole;
   department: string | null;
+  position: string | null;
   telephone: string | null;
   isActive: boolean;
   disabledAt: string | null;
@@ -92,6 +93,7 @@ export async function getUserDetails(userId: string) {
       lastName: u.lastName,
       role: u.role,
       department: u.department,
+      position: u.position ?? null,
       telephone: u.telephone,
       isActive: u.isActive,
       disabledAt: u.disabledAt ? u.disabledAt.toISOString() : null,
@@ -111,6 +113,7 @@ const updateSchema = z.object({
   lastName: z.string().trim().min(1, "Nom requis").max(100),
   role: z.nativeEnum(UserRole),
   department: z.string().trim().max(100).optional().nullable(),
+  position: z.string().trim().max(100).optional().nullable(),
   telephone: z.string().trim().max(30).optional().nullable(),
 });
 
@@ -136,6 +139,7 @@ export async function updateUserByAdmin(userId: string, input: z.input<typeof up
         lastName: data.lastName,
         role: data.role,
         department: data.department || null,
+        position: data.position || null,
         telephone: data.telephone || null,
       },
     });

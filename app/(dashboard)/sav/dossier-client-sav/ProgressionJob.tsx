@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ClipboardList } from "lucide-react";
+import { Check, ChevronDown, ClipboardList, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -18,7 +18,10 @@ import {
   type StepVisualState,
 } from "@/lib/sav/etapeJobSav";
 import FicheReceptionForm from "./FicheReceptionForm";
+import ControleVerificationPanel from "./ControleVerificationPanel";
+import EquipeEnChargePanel from "./EquipeEnChargePanel";
 import DiagnostiqueArriveePanel from "../diagnostique-arrivee/DiagnostiqueArriveePanel";
+import DiagnosticArriveeForm from "../diagnostique-arrivee/DiagnosticArriveeForm";
 
 export interface VoitureProgression {
   id: string;
@@ -259,6 +262,7 @@ export default function ProgressionJob({
     current === "CLOTURE" ? "FICHE_SORTIE" : current,
   );
   const [saving, setSaving] = useState(false);
+  const [showDiagForm, setShowDiagForm] = useState(true);
   const currentStepRef = useRef<HTMLLIElement>(null);
   const currentMobileRef = useRef<HTMLButtonElement>(null);
 
@@ -606,11 +610,11 @@ export default function ProgressionJob({
                     vinChassis: voiture.chassisNumber ?? "",
                     couleur: voiture.couleur ?? "",
                   }}
-                  onSaved={() => void save("DIAGNOSTIQUE_ARRIVEE")}
+                  onSaved={() => void save("CONTROLE_VERIFICATION")}
                 />
               </div>
             </div>
-          ) : openId === "DIAGNOSTIQUE_ARRIVEE" ? (
+          ) : openId === "CONTROLE_VERIFICATION" ? (
             <div>
               <StepWorkspace
                 etapeId={openId}
@@ -618,25 +622,68 @@ export default function ProgressionJob({
                 saving={saving}
                 onReopen={(etape) => void save(etape)}
               />
-
+              <div className="mt-4">
+                <ControleVerificationPanel voitureSAVId={voiture.id} />
+              </div>
+            </div>
+          ) : openId === "EQUIPE_EN_CHARGE" ? (
+            <div>
+              <StepWorkspace
+                etapeId={openId}
+                current={current}
+                saving={saving}
+                onReopen={(etape) => void save(etape)}
+              />
+              <div className="mt-4">
+                <EquipeEnChargePanel voitureSAVId={voiture.id} />
+              </div>
+            </div>
+          ) : openId === "DIAGNOSTIQUE_ARRIVEE" ? (
+            <div>
               {/* Travaux demandés from fiche de réception */}
               <div className="mt-4">
                 <TravauxPreview voitureSAVId={voiture.id} />
               </div>
 
-              {/* Diagnostic d'arrivée form */}
-              <div className="mt-4">
-                <DiagnostiqueArriveePanel
-                  voitureSAVId={voiture.id}
-                  embedded
-                  onSaved={() => {
-                    // Advance to DIAGNOSTIQUE_TECHNIQUE after saving diagnostics
-                    if (current === "DIAGNOSTIQUE_ARRIVEE") {
-                      void save("DIAGNOSTIQUE_TECHNIQUE");
-                    }
-                  }}
-                />
-              </div>
+              {/* Generated diagnostic form (auto-visible) */}
+              {showDiagForm ? (
+                <div className="mt-4 space-y-3">
+                  <div className="flex items-center gap-2 px-1">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-700 text-white shadow-sm">
+                      <FileText className="h-3.5 w-3.5" />
+                    </span>
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-700">
+                        Aperçu
+                      </p>
+                      <h3 className="text-sm font-bold text-slate-800">
+                        Formulaire de diagnostic généré
+                      </h3>
+                    </div>
+                  </div>
+                  <DiagnosticArriveeForm
+                    key={`diag-form-${voiture.id}`}
+                    voitureSAVId={voiture.id}
+                    autoLoad
+                    voiture={{
+                      model: voiture.model,
+                      immatriculation: voiture.immatriculation,
+                      chassisNumber: voiture.chassisNumber,
+                      couleur: voiture.couleur,
+                    }}
+                    client={client ? {
+                      nom: client.nom,
+                      prenom: client.prenom,
+                      contact: client.contact,
+                    } : null}
+                    onGenerated={() => {
+                      if (current === "DIAGNOSTIQUE_ARRIVEE") {
+                        void save("DIAGNOSTIQUE_TECHNIQUE");
+                      }
+                    }}
+                  />
+                </div>
+              ) : null}
             </div>
           ) : (
             <StepWorkspace

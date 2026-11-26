@@ -1,5 +1,4 @@
 import { UserRole } from "./user-role-constants";
-
 /** Libellés français des rôles (partagés client / serveur). */
 export const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "Admin",
@@ -42,3 +41,38 @@ export function getRoleLabel(role: string | null | undefined): string {
 }
 
 export const INVITATION_VALIDITY_DAYS = 7;
+
+/**
+ * Rôles qui nécessitent une invitation de l'administrateur.
+ * Ces rôles ne peuvent pas être choisis librement à l'inscription self-service.
+ * L'utilisateur doit recevoir une invitation avec ce rôle, s'inscrire, puis être validé par l'admin.
+ */
+export const INVITATION_REQUIRED_ROLES: UserRole[] = [
+  UserRole.MANAGER,
+  UserRole.DIRECTEUR_GENERAL,
+  UserRole.FINANCE,
+  UserRole.COMPTABLE,
+  UserRole.RH,
+  UserRole.JURIDIQUE,
+  UserRole.SUPERVISEUR,
+  UserRole.RESPONSABLE_COMMERCIAL,
+  UserRole.CHEFUSINE,
+  UserRole.CHEFEQUIPE,
+  UserRole.CHEFQUALITE,
+  UserRole.CONCESSIONNAIRE,
+];
+
+/**
+ * Rôles disponibles en self-service (sans invitation).
+ * L'utilisateur peut les choisir directement à l'inscription.
+ */
+export const SELF_SERVICE_ROLES: UserRole[] = (Object.values(UserRole) as UserRole[]).filter(
+  (role) => role !== UserRole.ADMIN && !INVITATION_REQUIRED_ROLES.includes(role),
+);
+
+/**
+ * Vérifie si un rôle nécessite une invitation de l'administrateur.
+ */
+export function requiresInvitation(role: UserRole): boolean {
+  return INVITATION_REQUIRED_ROLES.includes(role);
+}

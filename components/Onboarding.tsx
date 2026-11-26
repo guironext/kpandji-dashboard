@@ -30,7 +30,7 @@ import {
   completeInvitedOnboarding,
   completeUserOnboarding,
 } from "@/lib/actions/onboarding";
-import { ASSIGNABLE_ROLES } from "@/lib/role-labels";
+import { SELF_SERVICE_ROLES, INVITATION_REQUIRED_ROLES } from "@/lib/role-labels";
 import { getRedirectForRole } from "@/lib/role-redirects";
 import { UserRole } from "@/lib/user-role-constants";
 import {
@@ -47,6 +47,7 @@ const employeeSchema = z.object({
   email: z.string().email("Email invalide").max(100),
   department: z.string().optional(),
   telephone: z.string().optional(),
+  position: z.string().min(1, "Fonction/Poste obligatoire").max(100),
 });
 
 type EmployeeFormValues = z.infer<typeof employeeSchema>;
@@ -82,7 +83,8 @@ const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 // ADMIN n'est jamais proposé : personne ne peut se l'attribuer à l'inscription
-const USER_ROLES = ASSIGNABLE_ROLES;
+// Les rôles nécessitant une invitation sont affichés séparément avec un message d'information
+const USER_ROLES = SELF_SERVICE_ROLES;
 
 interface OnboardingFormProps {
   userEmail: string;
@@ -115,6 +117,7 @@ const OnboardingForm = ({
       email: userEmail,
       department: "",
       telephone: "",
+      position: "",
     },
   });
 
@@ -133,6 +136,7 @@ const OnboardingForm = ({
           invitation.token,
           data.department || undefined,
           data.telephone || undefined,
+          data.position || undefined,
         );
         if (!invited?.success) {
           setError(invited?.error ?? "Impossible de compléter l'inscription.");
@@ -150,6 +154,7 @@ const OnboardingForm = ({
         user.id,
         accountType,
         data.telephone || undefined,
+        data.position || undefined,
       );
 
       if (!response?.success) {
@@ -245,21 +250,29 @@ const OnboardingForm = ({
                   </p>
                 </div>
               ) : (
-              <Select
-                value={accountType}
-                onValueChange={(value) => setAccountType(value as UserRole)}
-              >
-                <SelectTrigger className="border-gray-200 bg-white focus:border-orange-400 focus:ring-orange-400">
-                  <SelectValue placeholder="Sélectionnez un rôle" />
-                </SelectTrigger>
-                <SelectContent>
-                  {USER_ROLES.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {ROLE_LABELS[role]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="space-y-2">
+                <Select
+                  value={accountType}
+                  onValueChange={(value) => setAccountType(value as UserRole)}
+                >
+                  <SelectTrigger className="border-gray-200 bg-white focus:border-orange-400 focus:ring-orange-400">
+                    <SelectValue placeholder="Sélectionnez un rôle" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {USER_ROLES.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {ROLE_LABELS[role]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {INVITATION_REQUIRED_ROLES.length > 0 && (
+                  <p className="text-xs text-gray-500">
+                    Certains rôles ({INVITATION_REQUIRED_ROLES.slice(0, 4).map(r => ROLE_LABELS[r]).join(", ")}…)
+                    nécessitent une invitation de l&apos;administrateur. Contactez l&apos;admin si votre rôle n&apos;est pas dans la liste.
+                  </p>
+                )}
+              </div>
               )}
             </div>
 
@@ -324,6 +337,26 @@ const OnboardingForm = ({
                           {...field}
                           disabled
                           className="border-gray-200 bg-gray-50 text-gray-600"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={employeeForm.control}
+                  name="position"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="font-medium text-gray-700">
+                        Fonction / Poste <span className="text-red-500">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="ex: Commercial, Chef d'atelier, etc."
+                          className="border-gray-200 bg-white focus:border-orange-400 focus:ring-orange-400"
                         />
                       </FormControl>
                       <FormMessage />

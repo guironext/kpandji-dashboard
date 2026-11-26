@@ -224,8 +224,10 @@ export default function DiagnostiqueArriveePanel({
       const detJson = await detRes.json();
       if (catJson.success) setCategories(catJson.data ?? []);
       if (detJson.success) setTemplates(detJson.data ?? []);
+      return { categories: catJson.data ?? [], templates: detJson.data ?? [] };
     } catch {
       toast.error("Impossible de charger le catalogue");
+      return { categories: [], templates: [] };
     }
   }, []);
 
@@ -240,37 +242,49 @@ export default function DiagnostiqueArriveePanel({
       if (json.success) {
         const data: SavedDiagnosticArrivee[] = json.data ?? [];
         setSavedDiagnostics(data);
-        // Pre-check template IDs that match saved detail names+categories
-        // (only needed in full catalog mode, not selectedOnly)
-        if (!selectedOnly) {
-          const matched = new Set<string>();
-          for (const da of data) {
-            for (const detail of da.DetailDiagnostic) {
-              const tpl = templates.find(
-                (t) =>
-                  t.catergorieDiagnosticId === detail.catergorieDiagnosticId &&
-                  t.nom === detail.nom,
-              );
-              if (tpl) matched.add(tpl.id);
-            }
-          }
-          setCheckedIds(matched);
-        }
       }
     } catch {
       toast.error("Impossible de charger les diagnostics");
     }
-  }, [voitureSAVId, templates, selectedOnly]);
+  }, [voitureSAVId]);
 
+  /* ── Initial load: fetch catalog then saved diagnostics ── */
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
       if (selectedOnly) {
-        // selectedOnly mode: only need saved diagnostics, skip catalog
         await fetchSaved();
       } else {
-        await fetchCatalog();
+        const { templates: tpls } = await fetchCatalog();
+        // Fetch saved diagnostics and pre-check matching templates
+        if (!cancelled && voitureSAVId) {
+          try {
+            const res = await fetch(
+              `/api/sav/diagnostic-arrivee?voitureSAVId=${voitureSAVId}`,
+            );
+            const json = await res.json();
+            if (cancelled) return;
+            if (json.success) {
+              const data: SavedDiagnosticArrivee[] = json.data ?? [];
+              setSavedDiagnostics(data);
+              const matched = new Set<string>();
+              for (const da of data) {
+                for (const detail of da.DetailDiagnostic) {
+                  const tpl = tpls.find(
+                    (t) =>
+                      t.catergorieDiagnosticId === detail.catergorieDiagnosticId &&
+                      t.nom === detail.nom,
+                  );
+                  if (tpl) matched.add(tpl.id);
+                }
+              }
+              setCheckedIds(matched);
+            }
+          } catch {
+            // silent
+          }
+        }
       }
       if (!cancelled) setLoading(false);
     })();
@@ -278,14 +292,7 @@ export default function DiagnostiqueArriveePanel({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchCatalog, fetchSaved, selectedOnly, voitureSAVId]);
-
-  useEffect(() => {
-    if (!selectedOnly && (templates.length > 0 || savedDiagnostics.length > 0)) {
-      fetchSaved();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [voitureSAVId, templates.length]);
+  }, [voitureSAVId, selectedOnly]);
 
   function toggleDetail(id: string) {
     setCheckedIds((prev) => {
@@ -319,8 +326,13 @@ export default function DiagnostiqueArriveePanel({
       setSavedDiagnostics(json.data ?? []);
       toast.success("Diagnostic enregistré");
       onSaved?.();
-    } catch {
-      toast.error("Erreur lors de l'enregistrement");
+    } catch (error) {
+      console.error("handleSave error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Erreur réseau lors de l'enregistrement"
+      );
     } finally {
       setSaving(false);
     }
