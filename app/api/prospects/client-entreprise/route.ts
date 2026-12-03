@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       nom_entreprise: body.nom_entreprise,
       sigle: body.sigle || undefined,
       email: body.email || undefined,
-      telephone: body.telephone,
+      telephone: body.telephone || "",
       nom_personne_contact: body.nom_personne_contact || undefined,
       fonction_personne_contact: body.fonction_personne_contact || undefined,
       email_personne_contact: body.email_personne_contact || undefined,

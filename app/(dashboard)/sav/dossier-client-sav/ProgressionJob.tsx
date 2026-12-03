@@ -11,6 +11,7 @@ import {
   isMaintenanceEtape,
   labelForEtape,
   mainStepsDone,
+  isEtapeJobSav,
   normalizeEtapeJob,
   stepState,
   type EtapeJobSav,
@@ -20,7 +21,10 @@ import {
 import FicheReceptionForm from "./FicheReceptionForm";
 import ControleVerificationPanel from "./ControleVerificationPanel";
 import EquipeEnChargePanel from "./EquipeEnChargePanel";
-import DiagnostiqueArriveePanel from "../diagnostique-arrivee/DiagnostiqueArriveePanel";
+import PreReparationPanel from "./PreReparationPanel";
+import ProformaPanel from "./ProformaPanel";
+import DemandePiecePanel from "./DemandePiecePanel";
+import ValidationDemandePanel from "./ValidationDemandePanel";
 import DiagnosticArriveeForm from "../diagnostique-arrivee/DiagnosticArriveeForm";
 
 export interface VoitureProgression {
@@ -262,7 +266,7 @@ export default function ProgressionJob({
     current === "CLOTURE" ? "FICHE_SORTIE" : current,
   );
   const [saving, setSaving] = useState(false);
-  const [showDiagForm, setShowDiagForm] = useState(true);
+  const [showDiagForm] = useState(true);
   const currentStepRef = useRef<HTMLLIElement>(null);
   const currentMobileRef = useRef<HTMLButtonElement>(null);
 
@@ -308,7 +312,17 @@ export default function ProgressionJob({
       ? `Maintenance · ${labelForEtape(current)}`
       : labelForEtape(current);
   const maintenance = JOB_FLOW.find((step) => step.id === "MAINTENANCE");
-  const subsVisible = Boolean(openId && (openId === "MAINTENANCE" || isMaintenanceEtape(openId)));
+  const preReparation = JOB_FLOW.find(
+    (step) => step.id === "DIAGNOSTIQUE_TECHNIQUE",
+  );
+  // Sub-steps shown below the bar, for whichever parent is currently open.
+  const subsParent = [maintenance, preReparation].find(
+    (step) =>
+      step?.children?.length &&
+      (openId === step.id ||
+        step.children.some((child) => child.id === openId)),
+  );
+  const subsVisible = Boolean(subsParent);
 
   function selectStep(step: JobStep) {
     setOpenId((prev) => (prev === step.id ? null : step.id));
@@ -542,10 +556,10 @@ export default function ProgressionJob({
         </div>
       </div>
 
-      {/* ───── Maintenance sub-steps ───── */}
-      {subsVisible && maintenance?.children ? (
+      {/* ───── Sub-steps of the open parent (pré-réparation, maintenance) ───── */}
+      {subsVisible && subsParent?.children ? (
         <div className="mx-3 mb-2 grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-50 p-2 sm:mx-6 sm:grid-cols-4 sm:gap-2">
-          {maintenance.children.map((child, index) => {
+          {subsParent.children.map((child, index) => {
             const state = stepState(child.id, current);
             const selected = openId === child.id;
             return (
@@ -636,6 +650,57 @@ export default function ProgressionJob({
               />
               <div className="mt-4">
                 <EquipeEnChargePanel voitureSAVId={voiture.id} />
+              </div>
+            </div>
+          ) : openId === "DIAGNOSTIQUE_TECHNIQUE" ? (
+            <div>
+              <StepWorkspace
+                etapeId={openId}
+                current={current}
+                saving={saving}
+                onReopen={(etape) => void save(etape)}
+              />
+              <div className="mt-4">
+                <PreReparationPanel voitureSAVId={voiture.id} />
+              </div>
+            </div>
+          ) : openId === "DEMANDE_PIECE_DIAG" ? (
+            <DemandePiecePanel
+              voitureSAVId={voiture.id}
+              onEtapeJob={(etape) => {
+                if (isEtapeJobSav(etape)) onEtapeChange(voiture.id, etape);
+              }}
+              stepHeader={
+                <StepWorkspace
+                  etapeId={openId}
+                  current={current}
+                  saving={saving}
+                  onReopen={(etape) => void save(etape)}
+                />
+              }
+            />
+          ) : openId === "VALIDATION_DEMANDE_PIECE" ? (
+            <div>
+              <StepWorkspace
+                etapeId={openId}
+                current={current}
+                saving={saving}
+                onReopen={(etape) => void save(etape)}
+              />
+              <div className="mt-4">
+                <ValidationDemandePanel voitureSAVId={voiture.id} />
+              </div>
+            </div>
+          ) : openId === "PROFORMA" ? (
+            <div>
+              <StepWorkspace
+                etapeId={openId}
+                current={current}
+                saving={saving}
+                onReopen={(etape) => void save(etape)}
+              />
+              <div className="mt-4">
+                <ProformaPanel voitureSAVId={voiture.id} />
               </div>
             </div>
           ) : openId === "DIAGNOSTIQUE_ARRIVEE" ? (

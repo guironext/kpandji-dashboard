@@ -214,22 +214,34 @@ export default function DiagnostiqueArriveePanel({
   const [showSavedOnly, setShowSavedOnly] = useState(false);
 
   /* ── Fetch catalog (categories + template details) ── */
-  const fetchCatalog = useCallback(async () => {
-    try {
-      const [catRes, detRes] = await Promise.all([
-        fetch("/api/sav/categorie-diagnostic"),
-        fetch("/api/sav/detail-diagnostic?catalog=1"),
-      ]);
-      const catJson = await catRes.json();
-      const detJson = await detRes.json();
-      if (catJson.success) setCategories(catJson.data ?? []);
-      if (detJson.success) setTemplates(detJson.data ?? []);
-      return { categories: catJson.data ?? [], templates: detJson.data ?? [] };
-    } catch {
-      toast.error("Impossible de charger le catalogue");
-      return { categories: [], templates: [] };
-    }
-  }, []);
+  const fetchCatalog = useCallback(
+    async (): Promise<{
+      categories: CatergorieDiagnostic[];
+      templates: DetailDiagnosticTemplate[];
+    }> => {
+      try {
+        const [catRes, detRes] = await Promise.all([
+          fetch("/api/sav/categorie-diagnostic"),
+          fetch("/api/sav/detail-diagnostic?catalog=1"),
+        ]);
+        const catJson = await catRes.json();
+        const detJson = await detRes.json();
+        const categories: CatergorieDiagnostic[] = catJson.success
+          ? (catJson.data ?? [])
+          : [];
+        const templates: DetailDiagnosticTemplate[] = detJson.success
+          ? (detJson.data ?? [])
+          : [];
+        if (catJson.success) setCategories(categories);
+        if (detJson.success) setTemplates(templates);
+        return { categories, templates };
+      } catch {
+        toast.error("Impossible de charger le catalogue");
+        return { categories: [], templates: [] };
+      }
+    },
+    [],
+  );
 
   /* ── Fetch saved diagnostics for this voiture ── */
   const fetchSaved = useCallback(async () => {

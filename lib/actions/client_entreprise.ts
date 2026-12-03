@@ -693,7 +693,7 @@ export async function createClientEntreprise(data: {
       nom_entreprise: data.nom_entreprise,
       sigle: data.sigle || null,
       email: data.email || null,
-      telephone: data.telephone,
+      telephone: data.telephone?.trim() || "",
       nom_personne_contact: data.nom_personne_contact || null,
       fonction_personne_contact: data.fonction_personne_contact || null,
       email_personne_contact: data.email_personne_contact || null,

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Table,
   TableBody,
@@ -262,6 +262,7 @@ export default function ProformasRespoClient({
     ? "VALIDATED"
     : "VALIDATION_COURS";
   const router = useRouter();
+  const requestedFactureId = useSearchParams().get("facture");
   const [commercialGroups, setCommercialGroups] = useState<CommercialGroup[]>(
     [],
   );
@@ -393,9 +394,32 @@ export default function ProformasRespoClient({
   const endIndex = startIndex + itemsPerPage;
   const currentData = factures.slice(startIndex, endIndex);
 
+  const openedFactureRef = useRef<string | null>(null);
   useEffect(() => {
+    if (
+      requestedFactureId &&
+      openedFactureRef.current !== requestedFactureId
+    ) {
+      return;
+    }
     setCurrentPage(1);
-  }, [selectedCommercialId]);
+  }, [selectedCommercialId, requestedFactureId]);
+
+  useEffect(() => {
+    if (!requestedFactureId || commercialGroups.length === 0) return;
+    if (openedFactureRef.current === requestedFactureId) return;
+    const flat = commercialGroups
+      .flatMap((group) => group.factures)
+      .sort(
+        (a, b) =>
+          new Date(b.date_facture).getTime() - new Date(a.date_facture).getTime(),
+      );
+    const index = flat.findIndex((facture) => facture.id === requestedFactureId);
+    if (index < 0) return;
+    openedFactureRef.current = requestedFactureId;
+    setSelectedCommercialId(ALL_COMMERCIALS);
+    setCurrentPage(index + 1);
+  }, [requestedFactureId, commercialGroups]);
 
   useEffect(() => {
     if (paginationScrollRef.current) {

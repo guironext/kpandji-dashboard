@@ -1,5 +1,11 @@
-import ProformaSavClient from "./ProformaSavClient";
+import React from 'react'
 
-export default function ProformaSavPage() {
-  return <ProformaSavClient />;
+const page = () => {
+  return (
+    <div>
+      
+    </div>
+  )
 }
+
+export default page

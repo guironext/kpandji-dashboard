@@ -39,7 +39,7 @@ export async function createClient(data: {
       id: crypto.randomUUID(),
       nom: data.nom,
       email: data.email || null,
-      telephone: data.telephone,
+      telephone: data.telephone?.trim() || "",
       entreprise: data.entreprise || null,
       secteur_activite: data.secteur_activite || null,
       localisation: data.localisation || null,

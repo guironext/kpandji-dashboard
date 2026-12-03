@@ -1583,7 +1583,7 @@ const ProspectsPage = () => {
 								</div>
 
 								<div className="space-y-2">
-									<Label htmlFor="telephone">Téléphone entreprise *</Label>
+									<Label htmlFor="telephone">Téléphone entreprise</Label>
 									<Input
 										id="telephone"
 										value={formData.telephone}

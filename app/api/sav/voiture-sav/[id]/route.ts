@@ -102,6 +102,8 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const { searchParams } = new URL(_request.url);
+    const includeDiagnostic = searchParams.get("includeDiagnostic") === "1";
     const voitureSAV = await findVoitureSavById(id, {
       include: {
         ClientSAV: true,
@@ -111,6 +113,7 @@ export async function GET(
           include: {
             catergorieDiagnostic: true,
             DetailDiagnostic: { orderBy: { createdAt: "asc" as const } },
+            ...(includeDiagnostic ? { PieceSAV: true } : {}),
           },
         },
         GarantieSAV: {

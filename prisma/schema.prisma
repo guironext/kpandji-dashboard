@@ -28,6 +28,7 @@ model User {
   CalendrierSortie                   CalendrierSortie[]
   Client                             Client[]
   Client_entreprise                  Client_entreprise[]
+  DemandesPieceValidees              DemandePieceSAV[]                       @relation("DemandePieceValideePar")
   CommunicationProject               CommunicationProject[]
   Employee                           Employee[]
   Facture                            Facture[]
@@ -1861,6 +1862,7 @@ model VoitureSAV {
   diagnosticOffert             DiagnosticOffert[]
   InterventionDiagnosticOffert InterventionDiagnosticOffert[]
   FicheReception               FicheReception[]
+  DemandePieceSAV              DemandePieceSAV[]
 }
 
 model VoitureSavGarantie {
@@ -2053,6 +2055,7 @@ model DetailDiagnostic {
   catergorieDiagnostic         CatergorieDiagnostic           @relation(fields: [catergorieDiagnosticId], references: [id], onDelete: Cascade)
   PieceSAV                     PieceSAV[]
   InterventionDiagnosticOffert InterventionDiagnosticOffert[]
+  DemandePieceSAV              DemandePieceSAV[]
 }
 
 model DiagnosticArrivee {
@@ -2136,8 +2139,36 @@ model PieceSAV {
   interventionDiagnosticOffertId String?
   interventionDiagnosticOffert   InterventionDiagnosticOffert? @relation(fields: [interventionDiagnosticOffertId], references: [id], onDelete: Cascade)
 
+  DemandePieceSAV DemandePieceSAV[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+enum StatutDemandePieceSAV {
+  EN_ATTENTE
+  VALIDEE
+  REFUSEE
+}
+
+model DemandePieceSAV {
+  id                 String                @id @default(uuid())
+  quantite           Int                   @default(1)
+  statut             StatutDemandePieceSAV @default(EN_ATTENTE)
+  voitureSAVId       String
+  voitureSAV         VoitureSAV            @relation(fields: [voitureSAVId], references: [id], onDelete: Cascade)
+  detailDiagnosticId String
+  detailDiagnostic   DetailDiagnostic      @relation(fields: [detailDiagnosticId], references: [id], onDelete: Cascade)
+  pieceSAVId         String
+  pieceSAV           PieceSAV              @relation(fields: [pieceSAVId], references: [id], onDelete: Restrict)
+  valideeParId       String?
+  valideePar         User?                 @relation("DemandePieceValideePar", fields: [valideeParId], references: [id], onDelete: SetNull)
+  valideeAt          DateTime?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@index([voitureSAVId])
+  @@index([detailDiagnosticId])
 }
 
 model Reparation {

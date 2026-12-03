@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     const result = await createClient({
       nom: body.nom,
       email: body.email || undefined,
-      telephone: body.telephone,
+      telephone: body.telephone || "",
       entreprise: body.entreprise || undefined,
       secteur_activite: body.secteur_activite || undefined,
       localisation: body.localisation || undefined,

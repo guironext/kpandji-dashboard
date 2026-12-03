@@ -28,7 +28,12 @@ import { SECTEUR_ACTIVITE_OPTIONS } from '@/lib/constants/secteur-activite';
 const clientSchema = z.object({
   nom: z.string().min(2, 'Le nom doit contenir au moins 2 caractères'),
   email: z.string().email('Email invalide').optional().or(z.literal('')),
-  telephone: z.string().min(8, 'Le téléphone doit contenir au moins 8 caractères'),
+  telephone: z
+    .string()
+    .refine(
+      (value) => value.trim() === '' || value.trim().length >= 8,
+      'Le téléphone doit contenir au moins 8 caractères',
+    ),
   entreprise: z.string().optional(),
   secteur_activite: z.string().optional(),
   localisation: z.string().optional(),

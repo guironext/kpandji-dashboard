@@ -5,6 +5,10 @@ export const ETAPES_JOB_SAV = [
   "DIAGNOSTIQUE_ARRIVEE",
   "DIAGNOSTIQUE_TECHNIQUE",
   "ORDRE_REPARATION",
+  "DEMANDE_PIECE_DIAG",
+  "VALIDATION_DEMANDE_PIECE",
+  "PROFORMA",
+  "ORDRE_MAINTENANCE",
   "DEMANDE_PIECE",
   "RECEPTION_PIECES",
   "EQUIPE_INTERVENTION",
@@ -67,11 +71,37 @@ export const JOB_FLOW: JobStep[] = [
     label: "Voiture Pré-réparation",
     detail:
       "Analyse technique des défauts constatés et des interventions à prévoir.",
+    children: [
+      {
+        id: "ORDRE_REPARATION",
+        label: "Ordre de réparation",
+        detail: "Validation des travaux à réaliser avant l'entrée en atelier.",
+      },
+    ],
   },
   {
-    id: "ORDRE_REPARATION",
-    label: "Ordre de réparation",
-    detail: "Validation des travaux à réaliser avant l'entrée en atelier.",
+    id: "DEMANDE_PIECE_DIAG",
+    label: "Demande de pièce",
+    detail:
+      "Pour chaque ligne de diagnostic, choisir la pièce de rechange et envoyer une demande à valider.",
+  },
+  {
+    id: "VALIDATION_DEMANDE_PIECE",
+    label: "Validation de demande de Pièces",
+    detail:
+      "Liste des pièces validées pour ce véhicule, après validation de la demande par l'utilisateur.",
+  },
+  {
+    id: "PROFORMA",
+    label: "Proforma",
+    detail:
+      "Devis chiffré remis au client : diagnostics retenus, pièces ajoutées et main d'œuvre.",
+  },
+  {
+    id: "ORDRE_MAINTENANCE",
+    label: "Ordre de Maintenance",
+    detail:
+      "Ordre de maintenance émis après validation du proforma : travaux autorisés à lancer en atelier.",
   },
   {
     id: "MAINTENANCE",

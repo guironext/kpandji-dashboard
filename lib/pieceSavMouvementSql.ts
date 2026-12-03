@@ -91,6 +91,85 @@ export async function pieceSAVUpdateDiagnosticSortieRaw(
 }
 
 /**
+ * Réserve une pièce sur une ligne de diagnostic **sans toucher au stock**.
+ *
+ * Utilisé par « Voiture Pré-réparation » : on veut uniquement lister les pièces
+ * nécessaires à une ligne de diagnostic. `quantite_restante` et
+ * `quantite_sortie` restent intacts — seule la quantité *prévue* est stockée
+ * dans `quantiteSortieDetail`.
+ */
+export async function pieceSAVReserveDiagnosticRaw(
+  id: string,
+  data: {
+    diagnosticArriveeId: string;
+    detailDiagnosticId: string;
+    quantitePrevues: number;
+  }
+): Promise<void> {
+  await prisma.$executeRaw(
+    Prisma.sql`
+      UPDATE "PieceSAV"
+      SET "diagnosticArriveeId" = ${data.diagnosticArriveeId},
+          "detailDiagnosticId" = ${data.detailDiagnosticId},
+          "quantiteSortieDetail" = ${data.quantitePrevues},
+          "reparationId" = NULL,
+          "updatedAt" = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `
+  );
+}
+
+/** Détache une pièce d'une ligne de diagnostic sans mouvement de stock. */
+export async function pieceSAVReleaseDiagnosticRaw(
+  id: string
+): Promise<void> {
+  await prisma.$executeRaw(
+    Prisma.sql`
+      UPDATE "PieceSAV"
+      SET "diagnosticArriveeId" = NULL,
+          "detailDiagnosticId" = NULL,
+          "quantiteSortieDetail" = 0,
+          "updatedAt" = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `
+  );
+}
+
+/**
+ * Remplace la pièce réservée sur une ligne de diagnostic par une autre,
+ * en une seule instruction, **sans mouvement de stock**.
+ */
+export async function pieceSAVSwapDiagnosticReservationRaw(params: {
+  replacePieceId: string;
+  targetPieceId: string;
+  quantitePrevues: number;
+  diagnosticArriveeId: string;
+  detailDiagnosticId: string;
+}): Promise<void> {
+  await prisma.$executeRaw(
+    Prisma.sql`
+      WITH cleared AS (
+        UPDATE "PieceSAV"
+        SET "diagnosticArriveeId" = NULL,
+            "detailDiagnosticId" = NULL,
+            "quantiteSortieDetail" = 0,
+            "reparationId" = NULL,
+            "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = ${params.replacePieceId}
+        RETURNING id
+      )
+      UPDATE "PieceSAV"
+      SET "diagnosticArriveeId" = ${params.diagnosticArriveeId},
+          "detailDiagnosticId" = ${params.detailDiagnosticId},
+          "quantiteSortieDetail" = ${params.quantitePrevues},
+          "reparationId" = NULL,
+          "updatedAt" = CURRENT_TIMESTAMP
+      WHERE id = ${params.targetPieceId}
+    `
+  );
+}
+
+/**
  * Remplace la pièce liée au diagnostic (ancienne ligne déliée + nouvelle ligne mise à jour)
  * en **une seule** instruction SQL (pas de transaction interactive), compatible PgBouncer / Neon pooler.
  */

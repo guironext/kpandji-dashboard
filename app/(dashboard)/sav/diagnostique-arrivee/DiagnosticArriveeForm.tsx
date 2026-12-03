@@ -6,7 +6,6 @@ import {
   Loader2,
   FileText,
   Printer,
-  Car,
   User,
   Calendar,
   Hash,
@@ -19,7 +18,6 @@ import {
   Zap,
   Cog,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 /* ───────── Types ───────── */
 
@@ -330,7 +328,7 @@ export default function DiagnosticArriveeForm({
 
               {/* Details list */}
               <div className="space-y-1.5 pl-9.5">
-                {da.DetailDiagnostic.map((detail, dIdx) => (
+                {da.DetailDiagnostic.map((detail) => (
                   <div
                     key={detail.id}
                     className="flex items-start gap-2.5 rounded-lg border border-slate-50 bg-slate-50/40 px-3 py-2.5 transition hover:bg-slate-50"

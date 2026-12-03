@@ -31,7 +31,12 @@ const clientEntrepriseSchema = z.object({
   nom_entreprise: z.string().min(2, 'Le nom de l&apos;entreprise doit contenir au moins 2 caractères'),
   sigle: z.string().optional(),
   email: z.string().email('Email invalide').optional().or(z.literal('')),
-  telephone: z.string().min(8, 'Le téléphone doit contenir au moins 8 caractères'),
+  telephone: z
+    .string()
+    .refine(
+      (value) => value.trim() === '' || value.trim().length >= 8,
+      'Le téléphone doit contenir au moins 8 caractères',
+    ),
   nom_personne_contact: z.string().optional(),
   fonction_personne_contact: z.string().optional(),
   email_personne_contact: z.string().email('Email invalide').optional().or(z.literal('')),
@@ -196,7 +201,7 @@ export function ClientEntrepriseForm({ userId, userName, onSuccess }: ClientEntr
                   name="telephone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Téléphone entreprise *</FormLabel>
+                      <FormLabel>Téléphone entreprise</FormLabel>
                       <FormControl>
                         <Input placeholder="+33 1 23 45 67 89" {...field} />
                       </FormControl>

@@ -1141,7 +1141,7 @@ export default function Page() {
                     <div className="flex flex-col items-center gap-4">
                       <div className="text-black font-bold text-sm uppercase">Direction Commerciale</div>
                       {getFactureSignature(facture) && (
-                        <div className="relative w-48 h-20 -mt-3">
+                        <div className="relative w-48 h-28 -mt-3">
                           <Image 
                             src={getFactureSignature(facture) as string}
                             alt="Signature" 
@@ -1166,12 +1166,12 @@ export default function Page() {
                 <div className="print-footer flex flex-col w-full bottom-0 right-0 left-0 mt-auto">
                   <div className="flex flex-col w-full mb-2 rounded-b-lg text-[9px]">
                     <p className="font-bold text-orange-600 mt-2">CONDITIONS:</p>
-                    <p className="text-black">60% d&apos;accompte à la commande</p>
-                    <p className="text-black font-semibold">DELAIS DE PRODUCTION ET DE LIVRAISON: 4 MOIS</p>
+                    <p className="text-black">40% d&apos;accompte à la commande, 40% à l&apos;arrivage des kits et 20% avant la livraison</p>
+                    <p className="text-black font-semibold">DELAIS DE PRODUCTION ET DE LIVRAISON: 3 MOIS</p>
                     <p className="text-black">SOLDE avant livraison</p>
                   </div>
                   <div className="flex flex-col items-center w-full justify-center bg-green-50 rounded-b-lg text-[10px] border-t border-black text-black">
-                    <p className="font-normal text-center">Abidjan, Cocody – Riviéra Palmerais – 06 BP 1255 Abidjan 06 / Tel : 00225 01 01 04 77 03</p>
+                    <p className="font-normal text-center">Abidjan, Cocody – Riviera Palmeraie  – 06 BP 1255 Abidjan 06 / Tel : 00225 01 01 04 77 03</p>
                     <p className="font-normal text-center">Email: info@kpandji.com RCCM : CI-ABJ-03-2022-B13-00710 / CC :2213233 – ECOBANK : CI059 01046 121659429001 46</p>
                     <p className="font-normal text-center">kpandjiautomobiles@gmail.com / www.kpandji.com</p>
                   </div>

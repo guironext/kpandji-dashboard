@@ -149,7 +149,11 @@ export async function POST(
         voitureSAVId: true,
       },
     });
-    const detailsNeedingPieces = allDetails.filter(
+    /* Toutes les lignes peuvent désormais recevoir une pièce, garanties
+       comprises. On exige une pièce sur les lignes hors garantie ; les lignes
+       sous garantie offerte restent optionnelles pour ne pas bloquer une
+       préparation qui n'en a pas besoin. */
+    const detailsRequiringPiece = allDetails.filter(
       (d) =>
         !isGarantieOffertDetailLocked(
           voiture.StatutGarantie,
@@ -158,7 +162,7 @@ export async function POST(
           catalog
         )
     );
-    const detailsWithoutPiece = detailsNeedingPieces.filter(
+    const detailsWithoutPiece = detailsRequiringPiece.filter(
       (d) => !piecesByDetailId.has(d.id)
     );
     if (detailsWithoutPiece.length > 0) {
@@ -175,9 +179,17 @@ export async function POST(
     const pieceRows =
       diagnosticIds.length === 0
         ? []
-        : await prisma.$queryRaw<Array<{ id: string; quantiteSortieDetail: number }>>(
+        : await prisma.$queryRaw<
+            Array<{
+              id: string;
+              quantiteSortieDetail: number;
+              quantitePrevues: number | null;
+              quantite_sortie: number;
+            }>
+          >(
             Prisma.sql`
-        SELECT id, "quantiteSortieDetail"
+        SELECT id, "quantiteSortieDetail", "quantiteSortieDetail" AS "quantitePrevues",
+               "quantite_sortie"
         FROM "PieceSAV"
         WHERE "diagnosticArriveeId" IN (${Prisma.join(diagnosticIds)})
       `
@@ -201,7 +213,11 @@ export async function POST(
 
     let qtyTotal = 0;
     for (const p of pieceRows) {
-      qtyTotal += p.quantiteSortieDetail ?? 0;
+      /* Pré-réparation réserve les quantités sans sortie de stock : les deux
+         compteurs sont identiques dans ce cas. On retombe sur une quantité de 1
+         si aucune quantité n'a été saisie, pour ne pas créer une réparation à 0. */
+      const q = p.quantitePrevues ?? p.quantiteSortieDetail ?? 0;
+      qtyTotal += q > 0 ? q : 1;
     }
 
     let prixSum = new Decimal(0);

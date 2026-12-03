@@ -1,5 +1,11 @@
-import FacturationSavClient from "./FacturationSavClient";
+import React from 'react'
 
-export default function FacturationSavPage() {
-  return <FacturationSavClient />;
+const page = () => {
+  return (
+    <div>
+      
+    </div>
+  )
 }
+
+export default page

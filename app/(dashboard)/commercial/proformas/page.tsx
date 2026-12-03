@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
 	Table,
 	TableBody,
@@ -363,6 +363,8 @@ function getAccessoirePrice(
 export default function Page() {
 	const router = useRouter();
 	const pathname = usePathname();
+	const searchParams = useSearchParams();
+	const requestedFactureId = searchParams.get("facture");
 	const onlyValidated = pathname === "/commercial/proformas-validees";
 	const { userId: clerkId } = useAuth();
 	const [currentPage, setCurrentPage] = useState(1);
@@ -567,6 +569,16 @@ export default function Page() {
 		};
 		fetchData();
 	}, [clerkId]);
+
+	const openedFactureRef = useRef<string | null>(null);
+	useEffect(() => {
+		if (!requestedFactureId || factures.length === 0) return;
+		if (openedFactureRef.current === requestedFactureId) return;
+		const index = factures.findIndex((facture) => facture.id === requestedFactureId);
+		if (index < 0) return;
+		openedFactureRef.current = requestedFactureId;
+		setCurrentPage(index + 1);
+	}, [requestedFactureId, factures]);
 
 	const openColorModal = (ligne: {
 		id: string;
@@ -1360,7 +1372,7 @@ export default function Page() {
             <div class="footer">
               <div class="footer-conditions">
                 <p class="footer-conditions-title">CONDITIONS:</p>
-                <p style="color: ${conditionsTextColor};">40% d'accompte à la commande, 40% à l'arrivage des kits et 20% avant la livraison</p>
+                <p style="color: ${conditionsTextColor};">40% d'accompte à la commande, 40% à l&apos;arrivage des kits et 20% avant la livraison</p>
                 <p style="font-weight: 300; color: ${conditionsTextColor};">DELAIS DE PRODUCTION ET DE LIVRAISON: 3 MOIS</p>
                 <p style="color: ${conditionsTextColor};">SOLDE avant livraison</p>
               </div>
@@ -2651,7 +2663,7 @@ export default function Page() {
 								</p>
 
 								<p className={conditionsTextHidden ? "text-white" : "text-black"}>
-									40% d&apos;accompte à la commande, 40% à l'arrivage des kits et 20% avant la livraison	
+									40% d&apos;accompte à la commande, 40% à l&apos;arrivage des kits et 20% avant la livraison	
 								</p>
 								<p
 									className={`font-semibold ${conditionsTextHidden ? "text-white" : "text-black"}`}>
@@ -2663,7 +2675,7 @@ export default function Page() {
 							</div>
 							<p className="text-black">
 								<span className="font-bold">Garantie: </span>3 Ans ou 100.000
-								kilometres
+								kilomètres
 							</p>
 
 							<div className="flex flex-col items-center w-full justify-center bg-green-50 rounded-b-lg text-[10px] border-t border-black text-black">

@@ -213,33 +213,22 @@ function allDetails(voiture: VoitureSAVRow): DetailDiagnostic[] {
   return voiture.diagnosticArrivee?.flatMap((da) => da.DetailDiagnostic ?? []) ?? [];
 }
 
-function actionableDetails(
-  voiture: VoitureSAVRow,
-  catalog: GarantieOffertMatch[]
-): DetailDiagnostic[] {
-  return allDetails(voiture).filter((d) => !isDetailLocked(voiture, d, catalog));
-}
-
 function isReparationEnregistree(voiture: VoitureSAVRow): boolean {
   const details = allDetails(voiture);
   if (details.length === 0) return false;
   return details.every((d) => d.reparationId != null && String(d.reparationId).trim() !== "");
 }
 
-function allDetailsHavePieces(
-  voiture: VoitureSAVRow,
-  catalog: GarantieOffertMatch[]
-): boolean {
-  const details = actionableDetails(voiture, catalog);
+function allDetailsHavePieces(voiture: VoitureSAVRow): boolean {
+  /* Toutes les lignes comptent, garanties incluses : les pièces peuvent être
+     enregistrées sur tous les types de diagnostic. */
+  const details = allDetails(voiture);
   if (details.length === 0) return false;
   return details.every((d) => findPiecesForDetail(voiture, d.id).length > 0);
 }
 
-function countDetailsMissingPieces(
-  voiture: VoitureSAVRow,
-  catalog: GarantieOffertMatch[]
-): number {
-  return actionableDetails(voiture, catalog).filter(
+function countDetailsMissingPieces(voiture: VoitureSAVRow): number {
+  return allDetails(voiture).filter(
     (d) => findPiecesForDetail(voiture, d.id).length === 0
   ).length;
 }
@@ -254,21 +243,23 @@ function countPieces(voiture: VoitureSAVRow): number {
 
 function buildDetailOptions(
   voiture: VoitureSAVRow,
-  catalog: GarantieOffertMatch[]
+  // catalog kept for signature stability; warranty lines are no longer filtered out
+  _catalog: GarantieOffertMatch[]
 ) {
   const out: {
     id: string;
     diagnosticArriveeId: string;
     label: string;
+    locked: boolean;
   }[] = [];
   for (const da of voiture.diagnosticArrivee ?? []) {
     const catNom = da.catergorieDiagnostic?.nom ?? "Catégorie";
     for (const d of da.DetailDiagnostic ?? []) {
-      if (isDetailLocked(voiture, d, catalog)) continue;
       out.push({
         id: d.id,
         diagnosticArriveeId: da.id,
         label: `${catNom} — ${d.nom}`,
+        locked: isDetailLocked(voiture, d, _catalog),
       });
     }
   }
@@ -283,7 +274,6 @@ function RegisterCta({
   allPiecesAdded,
   missingPieceCount,
   pieceCount,
-  warrantyLockedOnly,
   onClick,
   compact,
 }: {
@@ -294,16 +284,13 @@ function RegisterCta({
   allPiecesAdded: boolean;
   missingPieceCount: number;
   pieceCount: number;
-  warrantyLockedOnly?: boolean;
   onClick: () => void;
   compact?: boolean;
 }) {
   const hint = saved
     ? "Les données de préparation sont enregistrées."
     : !hasDetailLines
-      ? warrantyLockedOnly
-        ? "Les lignes couvertes par une garantie offerte sont désactivées tant que la garantie n'est pas terminée."
-        : "Ajoutez d'abord des lignes de diagnostic."
+      ? "Ajoutez d'abord des lignes de diagnostic."
       : !allPiecesAdded
         ? missingPieceCount === 1
           ? "Ajoutez une pièce à la ligne de diagnostic restante."
@@ -485,12 +472,25 @@ function DiagnosticSection({
                         )}
                       >
                         {locked ? (
-                          <div
-                            className="flex w-full items-start gap-3"
-                            title="Garantie offerte — non cliquable tant que la garantie n'est pas terminée"
+                          <button
+                            type="button"
+                            onClick={() => onDetailRowClick(d.id)}
+                            title="Ligne couverte par une garantie offerte — la pièce peut quand même être enregistrée"
+                            className="flex w-full items-start gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
                           >
-                            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-500">
-                              <Lock className="h-4 w-4" />
+                            <span
+                              className={cn(
+                                "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+                                hasPiece
+                                  ? "bg-rose-500 text-white shadow-sm shadow-rose-500/20"
+                                  : "bg-rose-100 text-rose-500"
+                              )}
+                            >
+                              {hasPiece ? (
+                                <Package className="h-4 w-4" />
+                              ) : (
+                                <Plus className="h-4 w-4" />
+                              )}
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="flex flex-wrap items-center gap-1.5">
@@ -498,14 +498,17 @@ function DiagnosticSection({
                                   {d.nom}
                                 </span>
                                 <Badge className="rounded-full bg-rose-50 px-2 py-0 text-[10px] font-semibold text-rose-800 ring-1 ring-rose-200 hover:bg-rose-50">
+                                  <Lock className="mr-1 h-2.5 w-2.5" />
                                   Garantie offerte
                                 </Badge>
                               </span>
                               <span className="mt-1 block text-xs font-medium text-rose-700/90">
-                                Désactivée — garantie non terminée
+                                {hasPiece
+                                  ? `${pieces.length} pièce${pieces.length > 1 ? "s" : ""} enregistrée${pieces.length > 1 ? "s" : ""} · garantie non terminée`
+                                  : "Touchez pour ajouter une pièce (garantie non terminée)"}
                               </span>
                             </span>
-                          </div>
+                          </button>
                         ) : (
                           <button
                             type="button"
@@ -532,8 +535,7 @@ function DiagnosticSection({
                               </span>
                               {!hasPiece && (
                                 <span className="mt-1 block text-xs font-medium text-teal-700">
-                                  Touchez pour ajouter une pièce
-                                </span>
+                                  Touchez pour ajouter une pièce                                </span>
                               )}
                             </span>
                           </button>
@@ -557,30 +559,26 @@ function DiagnosticSection({
                                       : ""}
                                   </p>
                                 </div>
-                                {!locked && (
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="h-10 w-full border-slate-200 sm:h-8 sm:w-auto"
-                                    onClick={() => onEditPiece(d.id, piece.id)}
-                                  >
-                                    <Pencil className="h-3.5 w-3.5" />
-                                    Changer
-                                  </Button>
-                                )}
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  className="h-10 w-full border-slate-200 sm:h-8 sm:w-auto"
+                                  onClick={() => onEditPiece(d.id, piece.id)}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                  Changer
+                                </Button>
                               </div>
                             ))}
-                            {!locked && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                className="h-10 w-full border-dashed border-teal-300 bg-teal-50/40 text-teal-800 hover:bg-teal-50 sm:h-8 sm:w-fit"
-                                onClick={() => onAddAnotherPiece(d.id)}
-                              >
-                                <Plus className="h-3.5 w-3.5" />
-                                Autre pièce
-                              </Button>
-                            )}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-10 w-full border-dashed border-teal-300 bg-teal-50/40 text-teal-800 hover:bg-teal-50 sm:h-8 sm:w-fit"
+                              onClick={() => onAddAnotherPiece(d.id)}
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Autre pièce
+                            </Button>
                           </div>
                         )}
                       </li>
@@ -663,16 +661,9 @@ export default function VoitureReparationClient() {
     presetDetailId: string | null,
     opts?: { addAnother?: boolean; replacePieceId?: string }
   ) => {
-    if (presetDetailId) {
-      const detail = allDetails(voiture).find((d) => d.id === presetDetailId);
-      if (detail && isDetailLocked(voiture, detail, catalog)) {
-        toast.error(
-          "Cette ligne est couverte par une garantie offerte et ne peut pas être modifiée tant que la garantie n'est pas terminée."
-        );
-        return;
-      }
-    }
-
+    /* Les lignes couvertes par une garantie offerte restent sélectionnables :
+       la pré-réparation enregistre les pièces sans mouvement de stock, donc il
+       n'y a aucun impact financier ou de disponibilité à protéger ici. */
     setSortieVoiture(voiture);
     setSortiePresetDetailId(presetDetailId);
     setSortieDetailId(presetDetailId ?? "");
@@ -771,53 +762,35 @@ export default function VoitureReparationClient() {
       toast.error("Indiquez une quantité entière strictement positive.");
       return;
     }
-
-    const alloc = sortieReplacePieceId
-      ? findPieceById(sortieVoiture, sortieReplacePieceId)
-      : null;
-    const samePieceEdit =
-      Boolean(sortieReplacePieceId) &&
-      sortiePieceId === sortieReplacePieceId &&
-      Boolean(alloc) &&
-      alloc!.id === sortiePieceId;
-
-    if (samePieceEdit && alloc) {
-      const delta = q - alloc.quantiteSortieDetail;
-      if (delta > 0 && selectedPiece && selectedPiece.quantite_restante < delta) {
-        toast.error(
-          `Stock insuffisant pour augmenter la quantité (restant : ${selectedPiece.quantite_restante}, besoin : +${delta}).`
-        );
-        return;
-      }
-    } else if (!selectedPiece || q > selectedPiece.quantite_restante) {
-      toast.error(
-        selectedPiece
-          ? `Stock insuffisant (restant : ${selectedPiece.quantite_restante}).`
-          : "Pièce introuvable."
-      );
+    if (!selectedPiece) {
+      toast.error("Pièce introuvable.");
       return;
     }
 
+    /* Pas de contrôle de stock : la pré-réparation ne sort pas de pièce.
+       Elle enregistre seulement les pièces nécessaires à la ligne. */
+
     setSortieSubmitting(true);
     try {
-      const res = await fetch(`/api/sav/piece-sav/${sortiePieceId}/mouvement`, {
+      const res = await fetch("/api/sav/piece-diagnostic", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          type: "SORTIE",
-          quantite: q,
-          diagnosticArriveeId: opt.diagnosticArriveeId,
-          detailDiagnosticId: opt.id,
           voitureSAVId: sortieVoiture.id,
+          detailDiagnosticId: opt.id,
+          pieceId: sortiePieceId,
+          quantite: q,
           ...(sortieReplacePieceId ? { replacePieceId: sortieReplacePieceId } : {}),
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "Sortie impossible");
+        throw new Error(json.error || "Enregistrement impossible");
       }
       toast.success(
-        sortieReplacePieceId ? "Sortie de pièce mise à jour." : "Sortie de pièce enregistrée."
+        sortieReplacePieceId
+          ? "Pièce mise à jour — stock inchangé."
+          : "Pièce ajoutée à la ligne — stock inchangé."
       );
       setSortieOpen(false);
       await Promise.all([load({ silent: true }), loadPieces()]);
@@ -870,18 +843,12 @@ export default function VoitureReparationClient() {
   }
 
   const hasDetailLines = selected ? buildDetailOptions(selected, catalog).length > 0 : false;
-  const allPiecesAdded = selected ? allDetailsHavePieces(selected, catalog) : false;
-  const missingPieceCount = selected ? countDetailsMissingPieces(selected, catalog) : 0;
+  const allPiecesAdded = selected ? allDetailsHavePieces(selected) : false;
+  const missingPieceCount = selected ? countDetailsMissingPieces(selected) : 0;
   const saved = selected ? isReparationEnregistree(selected) : false;
   const enregistrerBusy = selected ? enregistrerVoitureId === selected.id : false;
   const canEnregistrer = Boolean(selected && hasDetailLines && allPiecesAdded && !saved);
   const pieceCount = selected ? countPieces(selected) : 0;
-  const warrantyLockedOnly = Boolean(
-    selected &&
-      !hasDetailLines &&
-      allDetails(selected).length > 0 &&
-      actionableDetails(selected, catalog).length === 0
-  );
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] pb-[max(7.25rem,calc(5.75rem+env(safe-area-inset-bottom)))] sm:pb-12">
@@ -909,15 +876,15 @@ export default function VoitureReparationClient() {
                       {sortieAddAnother
                         ? "Ajouter une autre pièce"
                         : sortieIsEdit
-                          ? "Modifier la sortie de pièce"
-                          : "Sortie de pièce"}
+                          ? "Modifier la pièce de la ligne"
+                          : "Ajouter une pièce"}
                     </DialogTitle>
                     <DialogDescription className="text-left text-sm leading-relaxed text-slate-600">
                       {sortieAddAnother
-                        ? "Choisissez une autre référence en stock pour cette même ligne. Les sorties précédentes restent inchangées."
+                        ? "Choisissez une autre référence pour cette même ligne. Les pièces déjà ajoutées restent inchangées."
                         : sortieIsEdit
-                          ? "Changez la référence ou la quantité : le stock est recalculé automatiquement."
-                          : "Indiquez la pièce, la quantité et la ligne de diagnostic concernée."}
+                          ? "Changez la référence ou la quantité prévue pour cette ligne."
+                          : "Choisissez la pièce et la quantité nécessaire à cette ligne de diagnostic."}
                     </DialogDescription>
                   </div>
                 </div>
@@ -969,7 +936,7 @@ export default function VoitureReparationClient() {
                 {selectedPiece && (
                   <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                     <span className="inline-flex rounded-md bg-white px-1.5 py-0.5 font-medium text-teal-800 ring-1 ring-teal-200/80">
-                      Stock restant : {selectedPiece.quantite_restante}
+                      En stock : {selectedPiece.quantite_restante}
                     </span>
                     {selectedPiece.model_voiture && (
                       <span className="text-slate-500">· {selectedPiece.model_voiture}</span>
@@ -989,7 +956,7 @@ export default function VoitureReparationClient() {
                   className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500"
                 >
                   <Hash className="h-3.5 w-3.5 text-teal-600" />
-                  Quantité sortie
+                  Quantité nécessaire
                 </Label>
                 <Input
                   id="qty-sortie"
@@ -1032,7 +999,14 @@ export default function VoitureReparationClient() {
                   <SelectContent className="max-h-[min(280px,50vh)]">
                     {detailOptions.map((o) => (
                       <SelectItem key={o.id} value={o.id}>
-                        {o.label}
+                        <span className="flex items-center gap-1.5">
+                          <span>{o.label}</span>
+                          {o.locked ? (
+                            <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-800 ring-1 ring-rose-200">
+                              Garantie
+                            </span>
+                          ) : null}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1070,10 +1044,21 @@ export default function VoitureReparationClient() {
                   Enregistrement…
                 </>
               ) : (
-                sortieIsEdit ? "Enregistrer" : "Valider la sortie"
+                sortieIsEdit ? "Enregistrer" : "Ajouter la pièce"
               )}
             </Button>
           </DialogFooter>
+
+          {/* Stock is deliberately untouched here */}
+          <div className="shrink-0 border-t border-teal-100 bg-teal-50/70 px-4 py-2.5 sm:px-6">
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-teal-800">
+              <Package className="mt-0.5 h-3 w-3 shrink-0" />
+              <span>
+                La pièce est seulement <strong>enregistrée</strong> sur la ligne de
+                diagnostic : aucune quantité n&apos;est retirée du stock à cette étape.
+              </span>
+            </p>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -1147,7 +1132,7 @@ export default function VoitureReparationClient() {
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 snap-x snap-mandatory [scrollbar-width:thin] lg:hidden">
                 {voitures.map((v) => {
                   const active = v.id === selectedId;
-                  const ready = allDetailsHavePieces(v, catalog);
+                  const ready = allDetailsHavePieces(v);
                   const sousGarantie = hasGarantie(v);
                   return (
                     <button
@@ -1195,7 +1180,7 @@ export default function VoitureReparationClient() {
               <div className="hidden max-h-[calc(100vh-12rem)] space-y-2 overflow-y-auto pr-0.5 [scrollbar-width:thin] lg:block">
                 {voitures.map((v) => {
                   const active = v.id === selectedId;
-                  const ready = allDetailsHavePieces(v, catalog);
+                  const ready = allDetailsHavePieces(v);
                   const done = isReparationEnregistree(v);
                   const sousGarantie = hasGarantie(v);
                   return (
@@ -1339,7 +1324,6 @@ export default function VoitureReparationClient() {
                       allPiecesAdded={allPiecesAdded}
                       missingPieceCount={missingPieceCount}
                       pieceCount={pieceCount}
-                      warrantyLockedOnly={warrantyLockedOnly}
                       onClick={() => void enregistrerReparation(selected.id)}
                     />
                     {piecesStock.length === 0 && (
@@ -1390,7 +1374,6 @@ export default function VoitureReparationClient() {
             allPiecesAdded={allPiecesAdded}
             missingPieceCount={missingPieceCount}
             pieceCount={pieceCount}
-            warrantyLockedOnly={warrantyLockedOnly}
             onClick={() => void enregistrerReparation(selected.id)}
           />
         </div>
