@@ -172,11 +172,12 @@ const Header = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
                       Aucune facture proforma pour cette recherche.
                     </p>
                   ) : (
-                    results.map((hit) => (
+                    results.map((hit, index) => (
                       <button
                         key={hit.id}
                         type="button"
                         role="option"
+                        aria-selected={index === 0}
                         className="flex w-full items-start justify-between gap-3 px-3 py-2 text-left hover:bg-gray-50"
                         onClick={() => openProforma(hit)}
                       >

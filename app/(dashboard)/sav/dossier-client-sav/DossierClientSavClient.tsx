@@ -51,6 +51,7 @@ interface VoitureDossier {
   immatriculation: string | null;
   chassisNumber: string | null;
   createdAt: string;
+  FicheReception?: { photos: unknown }[];
 }
 
 interface DossierClient {
@@ -637,20 +638,33 @@ export default function DossierClientSavClient() {
                       {dossier.VoitureSAV.length === 0 ? (
                         <p className="text-xs text-slate-400">Aucune voiture rattachée</p>
                       ) : (
-                        dossier.VoitureSAV.map((voiture) => (
+                        dossier.VoitureSAV.map((voiture) => {
+                          const photos = voiture.FicheReception?.[0]?.photos;
+                          const photo = Array.isArray(photos)
+                            ? photos.find((item) => typeof item === "string" && item.length > 0)
+                            : "";
+                          return (
                           <div
                             key={voiture.id}
-                            className="rounded-lg bg-slate-950 px-3 py-2.5 text-white"
+                            className="flex items-center gap-3 rounded-lg bg-slate-950 px-3 py-2.5 text-white"
                           >
-                            <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
-                              <Car className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                              {voiture.model}
-                            </p>
-                            <p className="mt-1 truncate font-mono text-[11px] uppercase tracking-wider text-slate-400">
-                              {voiture.immatriculation || "—"} · {voiture.chassisNumber || "—"}
-                            </p>
+                            {typeof photo === "string" ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={photo} alt={voiture.model} className="h-12 w-16 shrink-0 rounded-md object-cover" />
+                            ) : (
+                              <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md bg-white/10">
+                                <Car className="h-4 w-4 text-amber-300" />
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold">{voiture.model}</p>
+                              <p className="mt-1 truncate font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                                {voiture.immatriculation || "—"} · {voiture.chassisNumber || "—"}
+                              </p>
+                            </div>
                           </div>
-                        ))
+                          );
+                        })
                       )}
                     </div>
                   </div>

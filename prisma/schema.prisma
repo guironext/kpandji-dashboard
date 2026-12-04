@@ -1863,6 +1863,7 @@ model VoitureSAV {
   InterventionDiagnosticOffert InterventionDiagnosticOffert[]
   FicheReception               FicheReception[]
   DemandePieceSAV              DemandePieceSAV[]
+  ProformaDemandePieceSAV      ProformaDemandePieceSAV?
 }
 
 model VoitureSavGarantie {
@@ -1900,6 +1901,9 @@ model FicheReception {
   immatriculation String?
   vinChassis      String?
   couleur         String?
+  compagnieAssurance String?
+  typeAssurance      String?
+  numeroAssurance    String?
   kilometrage     Int?
   carburant       String?
   niveauCarburant String?
@@ -1911,6 +1915,8 @@ model FicheReception {
   controles         Json    @default("{}")
   accessoires       Json    @default("[]")
   autresAccessoires String?
+  photos            Json    @default("[]")
+  photosAuteur      String?
 
   travaux              Json    @default("[]")
   diagnosticTechnicien String?
@@ -2169,6 +2175,24 @@ model DemandePieceSAV {
 
   @@index([voitureSAVId])
   @@index([detailDiagnosticId])
+}
+
+model ProformaDemandePieceSAV {
+  id             String     @id @default(uuid())
+  voitureSAVId   String     @unique
+  voitureSAV     VoitureSAV @relation(fields: [voitureSAVId], references: [id], onDelete: Cascade)
+  diagQuantite   Int        @default(1)
+  diagPrix       Decimal    @default(0) @db.Decimal(18, 2)
+  diagOffert     Boolean    @default(false)
+  heures         Decimal    @default(0) @db.Decimal(8, 2)
+  tauxMainOeuvre Decimal    @default(7500) @db.Decimal(18, 2)
+  lignes         Json
+  totalHt        Decimal    @db.Decimal(18, 2)
+  montantTva     Decimal    @db.Decimal(18, 2)
+  totalTtc       Decimal    @db.Decimal(18, 2)
+  montantLettres String
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 }
 
 model Reparation {

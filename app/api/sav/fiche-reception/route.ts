@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
@@ -87,6 +88,23 @@ function parseDate(value: unknown): Date | null {
   if (!trimmed) return null;
   const date = new Date(trimmed);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function photoUrls(value: unknown): { photos: string[] } | { error: string } {
+  if (value == null) return { photos: [] };
+  if (!Array.isArray(value)) return { error: "Photos invalides" };
+  const photos: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") return { error: "Photos invalides" };
+    const url = item.trim();
+    if (!url) continue;
+    const allowed =
+      url.startsWith("/externes/fiche-reception/") || url.startsWith("https://");
+    if (!allowed || url.length > 500) return { error: "Photo non reconnue" };
+    photos.push(url);
+  }
+  if (photos.length > 4) return { error: "Quatre photos maximum" };
+  return { photos };
 }
 
 function stringList(value: unknown, allowed: readonly string[]): string[] {
@@ -230,6 +248,23 @@ export async function POST(request: Request) {
       clientSAVId = voiture.clientSAVId;
     }
 
+    const parsedPhotos = photoUrls(body?.photos);
+    if ("error" in parsedPhotos) {
+      return NextResponse.json({ success: false, error: parsedPhotos.error }, { status: 400 });
+    }
+    let auteur: string | null = null;
+    if (parsedPhotos.photos.length > 0) {
+      const { userId } = await auth();
+      if (!userId) {
+        return NextResponse.json({ success: false, error: "Connexion requise" }, { status: 401 });
+      }
+      const user = await currentUser();
+      auteur =
+        [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
+        user?.username ||
+        "Utilisateur";
+    }
+
     const mainOeuvre = positiveInt(body?.mainOeuvre);
     const montantPieces = positiveInt(body?.montantPieces);
     const divers = positiveInt(body?.divers);
@@ -256,6 +291,9 @@ export async function POST(request: Request) {
       immatriculation: optionalText(body?.immatriculation, 40),
       vinChassis: optionalText(body?.vinChassis, 40),
       couleur: optionalText(body?.couleur, 80),
+      compagnieAssurance: optionalText(body?.compagnieAssurance),
+      typeAssurance: optionalText(body?.typeAssurance),
+      numeroAssurance: optionalText(body?.numeroAssurance, 80),
       kilometrage: positiveInt(body?.kilometrage),
       carburant: oneOf(body?.carburant, CARBURANTS),
       niveauCarburant: oneOf(body?.niveauCarburant, NIVEAUX),
@@ -265,6 +303,8 @@ export async function POST(request: Request) {
       controles: controles(body?.controles),
       accessoires: stringList(body?.accessoires, ACCESSOIRES),
       autresAccessoires: optionalText(body?.autresAccessoires),
+      photos: parsedPhotos.photos,
+      ...(parsedPhotos.photos.length > 0 ? { photosAuteur: auteur } : {}),
       travaux: travaux(body?.travaux),
       diagnosticTechnicien: optionalText(body?.diagnosticTechnicien, 4000),
       pieces: pieces(body?.pieces),

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import type { Motorisation, Transmission, VoitureSavGarantie } from "@prisma/client";
+import { Prisma, type Motorisation, type Transmission, type VoitureSavGarantie } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { setVoitureSavStatutGarantieSql } from "@/lib/sav/voitureSavStatutGarantieSql";
 import { isNumeroDossierConflict, nextNumeroDossierSav } from "@/lib/sav/numeroDossierSav";
@@ -51,7 +51,27 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ success: true, data: dossiers });
+    const voitureIds = dossiers.flatMap((dossier) => dossier.VoitureSAV.map((voiture) => voiture.id));
+    const photoRows = voitureIds.length
+      ? await prisma.$queryRaw<Array<{ voitureSAVId: string; photos: unknown }>>(Prisma.sql`
+          SELECT DISTINCT ON ("voitureSAVId") "voitureSAVId", photos
+          FROM "FicheReception"
+          WHERE "voitureSAVId" IN (${Prisma.join(voitureIds)})
+          ORDER BY "voitureSAVId", "createdAt" DESC
+        `)
+      : [];
+    const photosByVoiture = new Map(photoRows.map((row) => [row.voitureSAVId, row.photos]));
+
+    return NextResponse.json({
+      success: true,
+      data: dossiers.map((dossier) => ({
+        ...dossier,
+        VoitureSAV: dossier.VoitureSAV.map((voiture) => ({
+          ...voiture,
+          FicheReception: [{ photos: photosByVoiture.get(voiture.id) ?? [] }],
+        })),
+      })),
+    });
   } catch (error) {
     console.error("API getDossierClientSAV error:", error);
     return NextResponse.json(

@@ -22,7 +22,7 @@ import FicheReceptionForm from "./FicheReceptionForm";
 import ControleVerificationPanel from "./ControleVerificationPanel";
 import EquipeEnChargePanel from "./EquipeEnChargePanel";
 import PreReparationPanel from "./PreReparationPanel";
-import ProformaPanel from "./ProformaPanel";
+import ProformaFacturePanel from "./ProformaFacturePanel";
 import DemandePiecePanel from "./DemandePiecePanel";
 import ValidationDemandePanel from "./ValidationDemandePanel";
 import DiagnosticArriveeForm from "../diagnostique-arrivee/DiagnosticArriveeForm";
@@ -266,12 +266,37 @@ export default function ProgressionJob({
     current === "CLOTURE" ? "FICHE_SORTIE" : current,
   );
   const [saving, setSaving] = useState(false);
+  const [coverPhoto, setCoverPhoto] = useState("");
   const [showDiagForm] = useState(true);
   const currentStepRef = useRef<HTMLLIElement>(null);
   const currentMobileRef = useRef<HTMLButtonElement>(null);
 
   const etapeKey = voiture?.etapeJob ?? "";
   const activeId = voiture?.id ?? "";
+
+  useEffect(() => {
+    if (!activeId) {
+      setCoverPhoto("");
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/sav/fiche-reception?voitureSAVId=${activeId}`);
+        const json = await response.json();
+        const photos = json.data?.[0]?.photos;
+        const photo = Array.isArray(photos)
+          ? photos.find((item: unknown) => typeof item === "string" && item.length > 0)
+          : "";
+        if (!cancelled) setCoverPhoto(typeof photo === "string" ? photo : "");
+      } catch {
+        if (!cancelled) setCoverPhoto("");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -354,6 +379,14 @@ export default function ProgressionJob({
       {/* ───── Header ───── */}
       <header className="px-4 pb-2 pt-5 sm:px-6 sm:pt-6">
         <div className="flex items-start justify-between gap-3">
+          {coverPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={coverPhoto}
+              alt={voiture.model}
+              className="h-16 w-24 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 sm:h-20 sm:w-28"
+            />
+          ) : null}
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600 sm:text-[11px]">
               Progression du travail
@@ -700,7 +733,7 @@ export default function ProgressionJob({
                 onReopen={(etape) => void save(etape)}
               />
               <div className="mt-4">
-                <ProformaPanel voitureSAVId={voiture.id} />
+                <ProformaFacturePanel voitureSAVId={voiture.id} />
               </div>
             </div>
           ) : openId === "DIAGNOSTIQUE_ARRIVEE" ? (

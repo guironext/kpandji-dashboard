@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useUser } from "@clerk/nextjs";
 import { ChevronDown, Loader2, Save, Eraser, Check } from "lucide-react";
 import { toast } from "sonner";
@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import PhotosReception from "./PhotosReception";
+import { mergeFicheReceptionRows } from "@/lib/sav/mergeFicheReception";
+import { KpandjiSheet } from "../ordre-reparation/KpandjiSheet";
 
 export interface FicheReceptionFormData {
   clientSAVId?: string;
@@ -67,32 +70,39 @@ function CollapsibleSection({
   title,
   children,
   defaultOpen = false,
+  expanded = false,
 }: {
   num: number;
   title: string;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  expanded?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const shown = expanded || open;
   return (
     <div className="overflow-hidden rounded-xl border border-slate-100 bg-white">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!expanded) setOpen((value) => !value);
+        }}
         className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition hover:bg-slate-50 sm:px-4"
       >
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-bold text-white">
           {num}
         </span>
         <span className="flex-1 text-sm font-bold text-slate-800">{title}</span>
-        <ChevronDown
-          className={cn(
-            "h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200",
-            open && "rotate-180",
-          )}
-        />
+        {expanded ? null : (
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200",
+              open && "rotate-180",
+            )}
+          />
+        )}
       </button>
-      {open ? (
+      {shown ? (
         <div className="border-t border-slate-50 px-3 pb-4 pt-3 sm:px-4">
           {children}
         </div>
@@ -306,6 +316,10 @@ function SignaturePad({
           onPointerLeave={endDraw}
           className="block h-28 w-full cursor-crosshair touch-none rounded-lg sm:h-32"
         />
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="" className="signature-print hidden h-28 w-full object-contain" />
+        ) : null}
         {!hasStrokes ? (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-300">
             Signez ici avec votre doigt ou la souris
@@ -319,9 +333,15 @@ function SignaturePad({
 export default function FicheReceptionForm({
   initialData,
   onSaved,
+  title = "Fiche de réception véhicule",
+  description = "Renseignez les sections ci-dessous puis validez pour activer cette étape.",
+  sheets = false,
 }: {
   initialData: FicheReceptionFormData;
   onSaved: () => void;
+  title?: string;
+  description?: string;
+  sheets?: boolean;
 }) {
   const [saving, setSaving] = useState(false);
   const { user, isLoaded } = useUser();
@@ -337,7 +357,7 @@ export default function FicheReceptionForm({
   useEffect(() => {
     if (isLoaded && user) {
       const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
-      if (fullName) setReceptionnaire(fullName);
+      if (fullName) setReceptionnaire((current) => current.trim() || fullName);
     }
   }, [isLoaded, user]);
 
@@ -355,6 +375,9 @@ export default function FicheReceptionForm({
   const [immatriculation, setImmatriculation] = useState(initialData.immatriculation ?? "");
   const [vinChassis, setVinChassis] = useState(initialData.vinChassis ?? "");
   const [couleur, setCouleur] = useState(initialData.couleur ?? "");
+  const [compagnieAssurance, setCompagnieAssurance] = useState("");
+  const [typeAssurance, setTypeAssurance] = useState("");
+  const [numeroAssurance, setNumeroAssurance] = useState("");
   const [kilometrage, setKilometrage] = useState("");
   const [carburant, setCarburant] = useState<string | null>(null);
   const [niveauCarburant, setNiveauCarburant] = useState<string | null>(null);
@@ -367,6 +390,7 @@ export default function FicheReceptionForm({
   // Section 4 — Accessoires
   const [accessoires, setAccessoires] = useState<string[]>([]);
   const [autresAccessoires, setAutresAccessoires] = useState("");
+  const [photos, setPhotos] = useState<string[]>(["", "", "", ""]);
 
   // Section 5 — Validation
   const [nomReceptionnaire, setNomReceptionnaire] = useState("");
@@ -381,9 +405,64 @@ export default function FicheReceptionForm({
   useEffect(() => {
     if (isLoaded && user) {
       const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
-      if (fullName) setNomReceptionnaire(fullName);
+      if (fullName) setNomReceptionnaire((current) => current.trim() || fullName);
     }
   }, [isLoaded, user]);
+
+  useEffect(() => {
+    const voitureSAVId = initialData.voitureSAVId;
+    if (!voitureSAVId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/sav/fiche-reception?voitureSAVId=${voitureSAVId}`);
+        const json = await response.json();
+        if (!response.ok || !json.success || cancelled) return;
+        const fiche = mergeFicheReceptionRows<Record<string, unknown>>(json.data ?? []);
+        if (!fiche || cancelled) return;
+        const text = (value: unknown) => (typeof value === "string" ? value : "");
+        const list = (value: unknown) =>
+          Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+        if (typeof fiche.date === "string") setDate(fiche.date.slice(0, 10));
+        if (text(fiche.heure)) setHeure(text(fiche.heure));
+        if (text(fiche.receptionnaire)) setReceptionnaire(text(fiche.receptionnaire));
+        if (text(fiche.nomPrenom)) setNomPrenom(text(fiche.nomPrenom));
+        if (text(fiche.telephone)) setTelephone(text(fiche.telephone));
+        if (text(fiche.email)) setEmail(text(fiche.email));
+        if (text(fiche.adresse)) setAdresse(text(fiche.adresse));
+        if (text(fiche.societe)) setSociete(text(fiche.societe));
+        if (text(fiche.marque)) setMarque(text(fiche.marque));
+        if (text(fiche.modele)) setModele(text(fiche.modele));
+        if (text(fiche.versionAnnee)) setVersionAnnee(text(fiche.versionAnnee));
+        if (text(fiche.immatriculation)) setImmatriculation(text(fiche.immatriculation));
+        if (text(fiche.vinChassis)) setVinChassis(text(fiche.vinChassis));
+        if (text(fiche.couleur)) setCouleur(text(fiche.couleur));
+        if (text(fiche.compagnieAssurance)) setCompagnieAssurance(text(fiche.compagnieAssurance));
+        if (text(fiche.typeAssurance)) setTypeAssurance(text(fiche.typeAssurance));
+        if (text(fiche.numeroAssurance)) setNumeroAssurance(text(fiche.numeroAssurance));
+        if (typeof fiche.kilometrage === "number") setKilometrage(String(fiche.kilometrage));
+        if (text(fiche.carburant)) setCarburant(text(fiche.carburant));
+        if (text(fiche.niveauCarburant)) setNiveauCarburant(text(fiche.niveauCarburant));
+        if (list(fiche.motifs).length) setMotifs(list(fiche.motifs));
+        if (text(fiche.motifAutre)) setMotifAutre(text(fiche.motifAutre));
+        if (text(fiche.symptomes)) setSymptomes(text(fiche.symptomes));
+        if (list(fiche.accessoires).length) setAccessoires(list(fiche.accessoires));
+        if (text(fiche.autresAccessoires)) setAutresAccessoires(text(fiche.autresAccessoires));
+        const photos = list(fiche.photos).slice(0, 4);
+        if (photos.length) setPhotos([photos[0] ?? "", photos[1] ?? "", photos[2] ?? "", photos[3] ?? ""]);
+        if (text(fiche.nomReceptionnaire)) setNomReceptionnaire(text(fiche.nomReceptionnaire));
+        if (text(fiche.fonctionReceptionnaire)) setFonctionReceptionnaire(text(fiche.fonctionReceptionnaire));
+        if (text(fiche.nomClientValidation)) setNomClientValidation(text(fiche.nomClientValidation));
+        if (text(fiche.signatureReceptionnaire)) setSignatureReceptionnaire(text(fiche.signatureReceptionnaire));
+        if (text(fiche.signatureClient)) setSignatureClient(text(fiche.signatureClient));
+      } catch {
+        /* The empty form stays usable when the fiche cannot be loaded. */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialData.voitureSAVId]);
 
   function toggleArrayItem(arr: string[], value: string): string[] {
     return arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value];
@@ -410,6 +489,9 @@ export default function FicheReceptionForm({
       immatriculation,
       vinChassis,
       couleur,
+      compagnieAssurance,
+      typeAssurance,
+      numeroAssurance,
       kilometrage: kilometrage || undefined,
       carburant,
       niveauCarburant,
@@ -418,6 +500,7 @@ export default function FicheReceptionForm({
       symptomes,
       accessoires,
       autresAccessoires,
+      photos: photos.filter((url) => url.length > 0),
       nomReceptionnaire,
       fonctionReceptionnaire,
       signatureReceptionnaire,
@@ -445,15 +528,23 @@ export default function FicheReceptionForm({
     }
   }
 
+  const page = (number: 1 | 2 | 3, label: string, content: ReactNode) =>
+    sheets ? (
+      <KpandjiSheet page={number} label={label}>
+        {content}
+      </KpandjiSheet>
+    ) : (
+      content
+    );
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-2.5">
+    <form onSubmit={handleSubmit} className={sheets ? "flex flex-col gap-6" : "space-y-2.5"}>
+      {page(1, "Client et véhicule", <div className="space-y-2.5">
       {/* ── Form header banner ── */}
-      <div className="rounded-xl bg-gradient-to-br from-slate-900 to-slate-800 px-4 py-4 text-white">
-        <h3 className="text-sm font-bold sm:text-base">Fiche de réception véhicule</h3>
-        <p className="mt-0.5 text-xs text-slate-300">
-          Renseignez les sections ci-dessous puis validez pour activer cette étape.
-        </p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className="ordre-banner rounded-xl bg-gradient-to-br from-slate-900 to-slate-800 px-4 py-4 text-white">
+        <h3 className="text-sm font-bold sm:text-base">{title}</h3>
+        {description ? <p className="mt-0.5 text-xs text-slate-300">{description}</p> : null}
+        <div className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
           <div>
             <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-slate-400">
               Date
@@ -492,7 +583,7 @@ export default function FicheReceptionForm({
       </div>
 
       {/* ── Section 1 — Client ── */}
-      <CollapsibleSection num={1} title="Identification du client" defaultOpen>
+      <CollapsibleSection num={1} title="Identification du client" defaultOpen expanded={sheets}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <FieldLabel>Nom et prénom</FieldLabel>
@@ -518,8 +609,8 @@ export default function FicheReceptionForm({
       </CollapsibleSection>
 
       {/* ── Section 2 — Vehicle ── */}
-      <CollapsibleSection num={2} title="Identification du véhicule" defaultOpen>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <CollapsibleSection num={2} title="Identification du véhicule" defaultOpen expanded={sheets}>
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
           <div>
             <FieldLabel>Marque</FieldLabel>
             <Input value={marque} onChange={(e) => setMarque(e.target.value)} />
@@ -528,7 +619,7 @@ export default function FicheReceptionForm({
             <FieldLabel>Modèle</FieldLabel>
             <Input value={modele} onChange={(e) => setModele(e.target.value)} />
           </div>
-          <div className="col-span-2 sm:col-span-1">
+          <div className="min-[420px]:col-span-2 sm:col-span-1">
             <FieldLabel>Version / Année</FieldLabel>
             <Input value={versionAnnee} onChange={(e) => setVersionAnnee(e.target.value)} />
           </div>
@@ -545,6 +636,18 @@ export default function FicheReceptionForm({
             <Input value={couleur} onChange={(e) => setCouleur(e.target.value)} />
           </div>
           <div>
+            <FieldLabel>Compagnie d&apos;assurance</FieldLabel>
+            <Input value={compagnieAssurance} onChange={(e) => setCompagnieAssurance(e.target.value)} />
+          </div>
+          <div>
+            <FieldLabel>Type d&apos;assurance</FieldLabel>
+            <Input value={typeAssurance} onChange={(e) => setTypeAssurance(e.target.value)} />
+          </div>
+          <div>
+            <FieldLabel>Numéro d&apos;assurance</FieldLabel>
+            <Input value={numeroAssurance} onChange={(e) => setNumeroAssurance(e.target.value)} />
+          </div>
+          <div>
             <FieldLabel>Kilométrage (km)</FieldLabel>
             <Input
               type="number"
@@ -553,7 +656,7 @@ export default function FicheReceptionForm({
               placeholder="0"
             />
           </div>
-          <div className="col-span-2">
+          <div className="min-[420px]:col-span-2">
             <FieldLabel>Carburant</FieldLabel>
             <div className="flex flex-wrap gap-1.5">
               {CARBURANT_OPTIONS.map((opt) => (
@@ -567,7 +670,7 @@ export default function FicheReceptionForm({
               ))}
             </div>
           </div>
-          <div className="col-span-2 sm:col-span-1">
+          <div className="min-[420px]:col-span-2 sm:col-span-1">
             <FieldLabel>Niveau carburant</FieldLabel>
             <div className="flex flex-wrap gap-1.5">
               {NIVEAU_OPTIONS.map((opt) => (
@@ -583,9 +686,11 @@ export default function FicheReceptionForm({
           </div>
         </div>
       </CollapsibleSection>
+      </div>)}
 
+      {page(2, "Motif, accessoires et photos", <div className="space-y-2.5">
       {/* ── Section 3 — Motif ── */}
-      <CollapsibleSection num={3} title="Motif de la visite">
+      <CollapsibleSection num={3} title="Motif de la visite" expanded={sheets} defaultOpen={sheets}>
         <div className="flex flex-wrap gap-2">
           {MOTIF_OPTIONS.map((opt) => (
             <CheckChip
@@ -612,8 +717,8 @@ export default function FicheReceptionForm({
       </CollapsibleSection>
 
       {/* ── Section 4 — Accessoires ── */}
-      <CollapsibleSection num={4} title="Accessoires et documents remis">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <CollapsibleSection num={4} title="Accessoires et documents remis" expanded={sheets} defaultOpen={sheets}>
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
           {ACCESSOIRE_OPTIONS.map((opt) => (
             <CheckChip
               key={opt.key}
@@ -633,8 +738,18 @@ export default function FicheReceptionForm({
         </div>
       </CollapsibleSection>
 
+      <PhotosReception
+        photos={photos}
+        onChange={setPhotos}
+        auteur={
+          user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.username || "" : ""
+        }
+      />
+      </div>)}
+
+      {page(3, "Signatures", <div className="space-y-2.5">
       {/* ── Section 5 — Validation et signatures ── */}
-      <CollapsibleSection num={5} title="Validation et signatures" defaultOpen>
+      <CollapsibleSection num={5} title="Validation et signatures" defaultOpen expanded={sheets}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* Left — Réceptionnaire */}
           <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3">
@@ -690,7 +805,7 @@ export default function FicheReceptionForm({
                   placeholder="Nom et prénom du client"
                 />
               </div>
-              <div className="h-[38px]" aria-hidden="true" />
+              <div className="hidden h-[38px] sm:block" aria-hidden="true" />
               {/* Spacer to align with the "Fonction" field on the left */}
               <SignaturePad
                 label="Signature du client"
@@ -712,7 +827,7 @@ export default function FicheReceptionForm({
       </CollapsibleSection>
 
       {/* ── Submit bar ── */}
-      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-3 shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.12)] backdrop-blur-sm sm:px-4">
+      <div className={cn("no-print flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-3 sm:px-4", sheets ? "static" : "sticky bottom-0 z-10 shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.12)] backdrop-blur-sm")}>
         <p className="hidden text-xs text-slate-400 sm:block">
           L&apos;enregistrement validera cette étape et passera à la suivante.
         </p>
@@ -729,6 +844,7 @@ export default function FicheReceptionForm({
           Enregistrer et valider
         </button>
       </div>
+      </div>)}
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 
 /** Bump when schema fields/models change so the global singleton reloads after `prisma generate`. */
-const PRISMA_SCHEMA_REVISION = 34;
+const PRISMA_SCHEMA_REVISION = 37;
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -84,6 +84,7 @@ const REQUIRED_PRISMA_DELEGATES = [
   "dossierClientele",
   "contratDeVente",
   "demandePieceSAV",
+  "proformaDemandePieceSAV",
 ] as const;
 
 function prismaHasRequiredDelegates(client: PrismaClient): boolean {

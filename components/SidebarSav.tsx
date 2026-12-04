@@ -23,7 +23,6 @@ import {
 import Link from "next/link";
 import clsx from "clsx";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 
 const navItems = [
   {
@@ -109,6 +108,13 @@ const navItems = [
     category: "operations",
   },
   {
+    id: 14,
+    icon: Wrench,
+    label: "Ordre réparation",
+    href: "/sav/ordre-reparation",
+    category: "operations",
+  },
+  {
     id: 11,
     icon: Settings2,
     label: "Maintenance",
@@ -129,50 +135,51 @@ const navItems = [
     href: "/sav/facturation-sav",
     category: "operations",
   },
+  
   {
-    id: 14,
+    id: 15,
     icon: Car,
     label: "Voiture S.A.V",
     href: "/sav/voiture-sav",
     category: "operations",
   },
   {
-    id: 15,
+    id: 16,
     icon: PackagePlus,
     label: "Ajouter Pièces SAV",
     href: "/sav/ajouter-pieces-sav",
     category: "inventory",
   },
   {
-    id: 16,
+    id: 17,
     icon: PackageSearch,
     label: "Gestion pièces SAV",
     href: "/sav/gestion-pieces-sav",
     category: "inventory",
   },
   {
-    id: 17,
+    id: 18,
     icon: ShoppingCart,
     label: "Achat Local",
     href: "/sav/achat-local",
     category: "inventory",
   },
   {
-    id: 18,
+    id: 19,
     icon: Handshake,
     label: "Fournisseurs",
     href: "/sav/fournisseurs",
     category: "inventory",
   },
   {
-    id: 19,
+    id: 20,
     icon: FileBarChart,
     label: "Rapport Maintenance",
     href: "/sav/rapport-maintenance",
     category: "reports",
   },
   {
-    id: 20,
+    id: 21,
     icon: PieChart,
     label: "Statistiques SAV",
     href: "/sav/statistiques-sav",
@@ -196,15 +203,6 @@ function isNavActive(pathname: string, href: string) {
 
 const SidebarSav = ({ isOpen }: { isOpen: boolean }) => {
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
-  }
 
   const groupedItems = CATEGORY_ORDER.reduce(
     (acc, category) => {

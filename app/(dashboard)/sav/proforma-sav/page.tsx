@@ -1,11 +1,5 @@
-import React from 'react'
+import CreerFactureProforma from "./CreerFactureProforma";
 
-const page = () => {
-  return (
-    <div>
-      
-    </div>
-  )
+export default function Page() {
+  return <CreerFactureProforma />;
 }
-
-export default page

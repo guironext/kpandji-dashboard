@@ -1,0 +1,2 @@
+ALTER TABLE "FicheReception" ADD COLUMN IF NOT EXISTS "photos" JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE "FicheReception" ADD COLUMN IF NOT EXISTS "photosAuteur" TEXT;
