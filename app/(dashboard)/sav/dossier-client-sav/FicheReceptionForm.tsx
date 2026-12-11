@@ -87,7 +87,10 @@ function CollapsibleSection({
         onClick={() => {
           if (!expanded) setOpen((value) => !value);
         }}
-        className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition hover:bg-slate-50 sm:px-4"
+        className={cn(
+          "flex w-full items-center gap-2.5 text-left transition hover:bg-slate-50",
+          expanded ? "px-2.5 py-1.5" : "px-3 py-2.5 sm:px-4",
+        )}
       >
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-bold text-white">
           {num}
@@ -103,7 +106,7 @@ function CollapsibleSection({
         )}
       </button>
       {shown ? (
-        <div className="border-t border-slate-50 px-3 pb-4 pt-3 sm:px-4">
+        <div className={cn("border-t border-slate-50", expanded ? "px-2.5 pb-2 pt-2" : "px-3 pb-4 pt-3 sm:px-4")}>
           {children}
         </div>
       ) : null}
@@ -173,10 +176,12 @@ function SignaturePad({
   value,
   onChange,
   label,
+  compact = false,
 }: {
   value: string | null;
   onChange: (dataUrl: string | null) => void;
   label: string;
+  compact?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
@@ -314,7 +319,10 @@ function SignaturePad({
           onPointerMove={draw}
           onPointerUp={endDraw}
           onPointerLeave={endDraw}
-          className="block h-28 w-full cursor-crosshair touch-none rounded-lg sm:h-32"
+          className={cn(
+            "block w-full cursor-crosshair touch-none rounded-lg",
+            compact ? "h-16" : "h-28 sm:h-32",
+          )}
         />
         {value ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -528,9 +536,9 @@ export default function FicheReceptionForm({
     }
   }
 
-  const page = (number: 1 | 2 | 3, label: string, content: ReactNode) =>
+  const page = (number: 1 | 2, label: string, content: ReactNode) =>
     sheets ? (
-      <KpandjiSheet page={number} label={label}>
+      <KpandjiSheet page={number} total={2} label={label}>
         {content}
       </KpandjiSheet>
     ) : (
@@ -688,7 +696,7 @@ export default function FicheReceptionForm({
       </CollapsibleSection>
       </div>)}
 
-      {page(2, "Motif, accessoires et photos", <div className="space-y-2.5">
+      {page(2, "Motif, photos et signatures", <div className="space-y-1.5">
       {/* ── Section 3 — Motif ── */}
       <CollapsibleSection num={3} title="Motif de la visite" expanded={sheets} defaultOpen={sheets}>
         <div className="flex flex-wrap gap-2">
@@ -744,10 +752,9 @@ export default function FicheReceptionForm({
         auteur={
           user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.username || "" : ""
         }
+        compact={sheets}
       />
-      </div>)}
 
-      {page(3, "Signatures", <div className="space-y-2.5">
       {/* ── Section 5 — Validation et signatures ── */}
       <CollapsibleSection num={5} title="Validation et signatures" defaultOpen expanded={sheets}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -782,6 +789,7 @@ export default function FicheReceptionForm({
                 label="Signature du réceptionnaire"
                 value={signatureReceptionnaire}
                 onChange={setSignatureReceptionnaire}
+                compact={sheets}
               />
             </div>
           </div>
@@ -811,6 +819,7 @@ export default function FicheReceptionForm({
                 label="Signature du client"
                 value={signatureClient}
                 onChange={setSignatureClient}
+                compact={sheets}
               />
             </div>
           </div>
@@ -826,8 +835,8 @@ export default function FicheReceptionForm({
         </div>
       </CollapsibleSection>
 
-      {/* ── Submit bar ── */}
-      <div className={cn("no-print flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-3 sm:px-4", sheets ? "static" : "sticky bottom-0 z-10 shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.12)] backdrop-blur-sm")}>
+      {sheets ? null : (
+      <div className="no-print sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-3 shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.12)] backdrop-blur-sm sm:px-4">
         <p className="hidden text-xs text-slate-400 sm:block">
           L&apos;enregistrement validera cette étape et passera à la suivante.
         </p>
@@ -844,6 +853,7 @@ export default function FicheReceptionForm({
           Enregistrer et valider
         </button>
       </div>
+      )}
       </div>)}
     </form>
   );

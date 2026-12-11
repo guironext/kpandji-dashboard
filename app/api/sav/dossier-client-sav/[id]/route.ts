@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import type { Motorisation, Transmission } from "@prisma/client";
+import { Prisma, type Motorisation, type Transmission } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ensureEtapeJobSavColumn } from "@/lib/sav/ensureEtapeJobSav";
 import { setVoitureSavStatutGarantieSql } from "@/lib/sav/voitureSavStatutGarantieSql";
@@ -48,7 +48,24 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ success: true, data: dossier });
+    const voitureIds = dossier.VoitureSAV.map((voiture) => voiture.id);
+    const orRows = voitureIds.length
+      ? await prisma.$queryRaw<Array<{ id: string; orValideeAt: Date | null }>>(Prisma.sql`
+          SELECT id, "orValideeAt" FROM "VoitureSAV" WHERE id IN (${Prisma.join(voitureIds)})
+        `)
+      : [];
+    const orById = new Map(orRows.map((row) => [row.id, row.orValideeAt]));
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...dossier,
+        VoitureSAV: dossier.VoitureSAV.map((voiture) => ({
+          ...voiture,
+          orValideeAt: orById.get(voiture.id) ?? null,
+        })),
+      },
+    });
   } catch (error) {
     console.error("API getDossierClientSAVById error:", error);
     return NextResponse.json(

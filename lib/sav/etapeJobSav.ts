@@ -9,6 +9,7 @@ export const ETAPES_JOB_SAV = [
   "VALIDATION_DEMANDE_PIECE",
   "PROFORMA",
   "ORDRE_MAINTENANCE",
+  "VALIDATION_OR",
   "DEMANDE_PIECE",
   "RECEPTION_PIECES",
   "EQUIPE_INTERVENTION",
@@ -102,6 +103,12 @@ export const JOB_FLOW: JobStep[] = [
     label: "Ordre de Maintenance",
     detail:
       "Ordre de maintenance émis après validation du proforma : travaux autorisés à lancer en atelier.",
+  },
+  {
+    id: "VALIDATION_OR",
+    label: "Validation OR",
+    detail:
+      "Ordre validé pour ce véhicule : client, véhicule, motif et pièces validées.",
   },
   {
     id: "MAINTENANCE",

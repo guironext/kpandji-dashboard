@@ -19,6 +19,7 @@ interface VoitureDossier {
   immatriculation: string | null;
   chassisNumber: string | null;
   etapeJob?: string | null;
+  orValideeAt?: string | null;
 }
 
 interface Dossier {
@@ -139,6 +140,7 @@ export default function DossierDetailClient({ id }: { id: string }) {
                 chassisNumber: voiture.chassisNumber,
                 couleur: voiture.couleur,
                 etapeJob: normalizeEtapeJob(voiture.etapeJob),
+                orValideeAt: voiture.orValideeAt,
               }))}
               onEtapeChange={(voitureId, etapeJob: EtapeJobSav) => {
                 setDossier((prev) =>

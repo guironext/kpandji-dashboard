@@ -26,7 +26,9 @@ type Demande = {
   pieceSAVId: string;
   quantite: number;
   statut: "EN_ATTENTE" | "VALIDEE" | "REFUSEE";
+  createdAt?: string;
   pieceSAV: { id: string; nom: string; part_code: string | null; marque_piece: string | null };
+  detailDiagnostic?: { nom: string } | null;
 };
 
 const STATUT_LABEL = {
@@ -44,11 +46,13 @@ export default function DemandePiecePanel({
   onUpdated,
   onEtapeJob,
   stepHeader,
+  savedOnly = false,
 }: {
   voitureSAVId: string;
   onUpdated?: () => void;
   onEtapeJob?: (etapeJob: string) => void;
   stepHeader?: ReactNode;
+  savedOnly?: boolean;
 }) {
   const [lines, setLines] = useState<DetailLine[]>([]);
   const [pieces, setPieces] = useState<PieceOption[]>([]);
@@ -68,6 +72,16 @@ export default function DemandePiecePanel({
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      if (savedOnly) {
+        const demandeRes = await fetch(`/api/sav/demande-piece?voitureSAVId=${voitureSAVId}`);
+        const demandeJson = await demandeRes.json();
+        if (!demandeRes.ok || !demandeJson.success) {
+          throw new Error(demandeJson.error || "Demandes introuvables");
+        }
+        setDemandes(demandeJson.data ?? []);
+        return;
+      }
+
       const [voitureRes, pieceRes, demandeRes] = await Promise.all([
         fetch(`/api/sav/voiture-sav/${voitureSAVId}?includeDiagnostic=1`),
         fetch("/api/sav/piece-sav"),
@@ -107,7 +121,7 @@ export default function DemandePiecePanel({
     } finally {
       setLoading(false);
     }
-  }, [voitureSAVId]);
+  }, [savedOnly, voitureSAVId]);
 
   useEffect(() => {
     void load();
@@ -161,6 +175,104 @@ export default function DemandePiecePanel({
     } finally {
       setSavingForm(false);
     }
+  }
+
+  if (savedOnly) {
+    if (loading) {
+      return (
+        <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-6 text-sm text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Chargement des demandes de pièce...
+        </div>
+      );
+    }
+
+    if (demandes.length === 0) {
+      return (
+        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">
+          Aucune demande de pièce enregistrée pour ce véhicule.
+        </div>
+      );
+    }
+
+    const counts = {
+      EN_ATTENTE: demandes.filter((demande) => demande.statut === "EN_ATTENTE").length,
+      VALIDEE: demandes.filter((demande) => demande.statut === "VALIDEE").length,
+      REFUSEE: demandes.filter((demande) => demande.statut === "REFUSEE").length,
+    };
+    const tone = {
+      EN_ATTENTE: "bg-amber-50 text-amber-800",
+      VALIDEE: "bg-emerald-50 text-emerald-800",
+      REFUSEE: "bg-rose-50 text-rose-800",
+    } as const;
+
+    return (
+      <article className="overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_-28px_rgba(15,23,42,0.45)] ring-1 ring-slate-200">
+        <header className="flex items-center justify-between gap-4 border-b-2 border-slate-950 px-4 py-5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-white">
+              <Package className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Maintenance</p>
+              <h2 className="text-lg font-semibold text-slate-950">Demandes de pièce</h2>
+            </div>
+          </div>
+          <p className="text-right text-sm text-slate-500">
+            <span className="block text-2xl font-semibold text-slate-950">{demandes.length}</span>
+            enregistrée{demandes.length > 1 ? "s" : ""}
+          </p>
+        </header>
+
+        <div className="grid grid-cols-3 gap-px bg-white">
+          {(
+            [
+              ["En attente", counts.EN_ATTENTE, "bg-amber-100"],
+              ["Validées", counts.VALIDEE, "bg-emerald-100"],
+              ["Refusées", counts.REFUSEE, "bg-rose-100"],
+            ] as const
+          ).map(([label, count, strip]) => (
+            <div key={label} className={`${strip} px-4 py-3 sm:px-6`}>
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600">{label}</p>
+              <p className="text-lg font-semibold text-slate-950">{count}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-3 p-3 sm:p-4">
+          {demandes.map((demande, index) => {
+            const date = demande.createdAt
+              ? new Date(demande.createdAt).toLocaleDateString("fr-FR")
+              : null;
+            return (
+              <article key={demande.id} className={`rounded-2xl px-4 py-4 ${tone[demande.statut]}`}>
+                <div className="flex items-start gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-xs font-semibold text-white">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] opacity-70">
+                      {demande.detailDiagnostic?.nom || "Ligne de diagnostic"}
+                    </p>
+                    <h3 className="mt-0.5 text-sm font-semibold text-slate-950">{demande.pieceSAV.nom}</h3>
+                    <p className="mt-1 text-xs text-slate-600">
+                      {[demande.pieceSAV.marque_piece, demande.pieceSAV.part_code].filter(Boolean).join(" · ") || "Sans référence"}
+                      {date ? ` · ${date}` : ""}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-lg font-semibold text-slate-950">× {demande.quantite}</p>
+                    <p className="mt-1 text-[10px] font-bold uppercase tracking-wide">
+                      {demande.statut === "EN_ATTENTE" ? "En attente" : STATUT_LABEL[demande.statut]}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </article>
+    );
   }
 
   if (loading) {

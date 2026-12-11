@@ -1852,6 +1852,7 @@ model VoitureSAV {
   deplacementSAV               DeplacementSAV                 @default(ARRIVEE)
   /// Étape courante du travail : fiche de réception, diagnostique, ordre, maintenance, facture, sortie.
   etapeJob                     String                         @default("FICHE_RECEPTION")
+  orValideeAt                  DateTime?
   VisuelDefaut                 VisuelDefaut[]
   RapportMaintenanceSAV        RapportMaintenanceSAV[]
   CheckListsSAV                CheckListsSAV[]

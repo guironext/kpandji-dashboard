@@ -25,22 +25,24 @@ export function Letterfoot() {
 
 export function KpandjiSheet({
   page,
+  total = 3,
   label,
   last = false,
   children,
 }: {
-  page: 1 | 2 | 3 | 4;
+  page: number;
+  total?: number;
   label: string;
   last?: boolean;
   children: ReactNode;
 }) {
   return (
-    <article className={`a4-sheet mx-auto flex w-full max-w-[210mm] flex-col bg-white shadow-[0_18px_50px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-200 md:min-h-[297mm] ${last ? "a4-last" : ""}`}>
+    <article className={`a4-sheet mx-auto flex h-[297mm] w-[210mm] min-w-[210mm] max-w-[210mm] shrink-0 flex-col overflow-hidden bg-white shadow-[0_18px_50px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-200 ${last ? "a4-last" : ""}`}>
       <Letterhead />
-      <p className="px-4 pt-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 sm:px-6">
-        Page {page} / 4 · {label}
+      <p className="px-4 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 sm:px-6">
+        Page {page} / {total} · {label}
       </p>
-      <div className="sheet-body flex-1 px-3 py-3 sm:px-6">{children}</div>
+      <div className="sheet-body min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-6">{children}</div>
       <Letterfoot />
     </article>
   );

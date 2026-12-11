@@ -50,7 +50,7 @@ export default function OrdreReparationClient() {
     };
   }, []);
 
-  function printOrdre() {
+  async function printOrdre() {
     const source = sheetRef.current;
     if (!source) return;
     source.querySelectorAll("input").forEach((input) => {
@@ -69,47 +69,75 @@ export default function OrdreReparationClient() {
       toast.error("Autorisez les fenêtres pour imprimer l'ordre");
       return;
     }
+    const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')]
+      .map((node) => {
+        if (node instanceof HTMLLinkElement) return `<link rel="stylesheet" href="${node.href}" />`;
+        return node.outerHTML;
+      })
+      .join("\n");
     const html = source.innerHTML.replace(/src="(\/[^"]+)"/g, `src="${window.location.origin}$1"`);
+    preview.document.open();
     preview.document.write(`<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
   <title>Ordre de réparation</title>
+  ${styles}
   <style>
-    @page { size: A4 portrait; margin: 8mm; }
-    * { box-sizing: border-box; }
-    body { margin: 0; color: #0f172a; font-family: Calibri, Arial, sans-serif; font-size: 11px; background: white; }
-    .a4-sheet { display: flex; flex-direction: column; width: 100%; height: 281mm; max-height: 281mm; overflow: hidden; break-after: page; page-break-after: always; background: white; box-shadow: none; }
+    @page { size: A4 portrait; margin: 0; }
+    html, body {
+      width: 210mm !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      background: #fff !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    form { display: block !important; margin: 0 !important; }
+    .a4-sheet {
+      display: flex !important;
+      flex-direction: column !important;
+      width: 210mm !important;
+      height: 297mm !important;
+      min-height: 297mm !important;
+      max-height: 297mm !important;
+      margin: 0 !important;
+      overflow: hidden !important;
+      box-shadow: none !important;
+      break-after: page;
+      page-break-after: always;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
     .a4-last { break-after: auto; page-break-after: auto; }
-    .sheet-body { flex: 1; overflow: hidden; padding: 4mm 2mm 0; }
-    .no-print, .signature-print { display: none !important; }
+    .sheet-body { overflow: hidden !important; }
+    .no-print { display: none !important; }
     canvas { display: none !important; }
-    .signature-print { display: block !important; height: 22mm; object-fit: contain; }
-    .letterhead { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; border-bottom: 2px solid #0f172a; padding: 2mm 4mm 3mm; }
-    .letterhead img { height: 14mm; width: auto; }
-    .letterhead p { margin: 0; }
-    .letterhead p:first-child { font-size: 16px; font-weight: 700; }
-    .letterfoot { margin-top: auto; border-top: 1px solid #cbd5e1; padding: 2mm 4mm 1mm; text-align: center; font-size: 8px; line-height: 1.35; color: #475569; }
-    .letterfoot p { margin: 0; }
-    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2mm 3mm; }
-    .flex { display: flex; flex-wrap: wrap; gap: 1.5mm; }
-    .space-y-2\\.5 > * + * { margin-top: 2mm; }
-    input, textarea { border: 0; border-bottom: 1px solid #94a3b8; background: transparent; font: inherit; width: 100%; height: 6mm; padding: 0; }
-    textarea { height: 14mm; }
-    button { border: 1px solid #cbd5e1; background: white; border-radius: 999px; padding: 0.5mm 2mm; font: inherit; }
-    h2, h3, h4 { margin: 2mm 0 1mm; }
-    p { margin: 0 0 1.5mm; line-height: 1.35; }
-    img { max-width: 100%; }
-    .sheet-body img { max-height: 28mm; object-fit: cover; }
-    .ordre-banner { background: #0f172a; color: #fff; padding: 3mm; border-radius: 2mm; }
-    .ordre-banner label, .ordre-banner p { color: #cbd5e1; }
-    .ordre-banner input { color: #fff; border-bottom-color: #64748b; }
-    button[data-state="checked"] { background: #0f172a; color: #fff; }
+    .signature-print { display: block !important; height: 16mm; width: 100%; object-fit: contain; }
   </style>
 </head>
 <body>${html}</body>
 </html>`);
     preview.document.close();
+    const sheets = [...preview.document.querySelectorAll('link[rel="stylesheet"]')] as HTMLLinkElement[];
+    await Promise.race([
+      Promise.all(
+        sheets.map(
+          (link) =>
+            new Promise<void>((resolve) => {
+              if (link.sheet) {
+                resolve();
+                return;
+              }
+              link.addEventListener("load", () => resolve());
+              link.addEventListener("error", () => resolve());
+            }),
+        ),
+      ),
+      new Promise<void>((resolve) => setTimeout(resolve, 1200)),
+    ]);
     preview.focus();
     preview.print();
   }
@@ -161,7 +189,7 @@ export default function OrdreReparationClient() {
         </label>
       </header>
 
-      <div ref={sheetRef} className="flex flex-col gap-6">
+      <div ref={sheetRef} className="flex flex-col items-center gap-6 overflow-x-auto">
         <FicheReceptionForm
           key={voiture?.id ?? "ordre"}
           sheets
@@ -184,7 +212,7 @@ export default function OrdreReparationClient() {
           onSaved={() => undefined}
         />
 
-        <KpandjiSheet page={4} label="Conditions générales" last>
+        <KpandjiSheet page={3} total={3} label="Conditions générales" last>
           <div className="mb-3 text-center">
             <h2 className="text-base font-bold tracking-wide text-slate-950 sm:text-lg">Conditions générales de réparation</h2>
             <p className="mt-1 text-xs font-medium text-emerald-800">Kpandji Automobiles — Côte d&apos;Ivoire</p>

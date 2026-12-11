@@ -5,6 +5,7 @@ import { Camera, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CameraCapture, { requestCarCamera } from "../diagnostique-arrivee/CameraCapture";
+import { cn } from "@/lib/utils";
 
 const SLOTS = [0, 1, 2, 3] as const;
 
@@ -12,10 +13,12 @@ export default function PhotosReception({
   photos,
   onChange,
   auteur,
+  compact = false,
 }: {
   photos: string[];
   onChange: (photos: string[]) => void;
   auteur: string;
+  compact?: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -85,7 +88,7 @@ export default function PhotosReception({
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3">
+    <div className={cn("rounded-xl border border-slate-200 bg-white", compact ? "p-2" : "p-3")}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wide text-slate-600">Photos du véhicule</h4>
@@ -94,12 +97,12 @@ export default function PhotosReception({
         {auteur ? <p className="text-xs font-medium text-slate-500">{auteur}</p> : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className={cn("grid gap-2", compact ? "grid-cols-4" : "grid-cols-2 sm:grid-cols-4")}>
         {SLOTS.map((index) => {
           const url = photos[index] || "";
           if (url) {
             return (
-              <div key={index} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200">
+            <div key={index} className={cn("relative overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200", compact ? "h-16" : "aspect-[4/3]")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={url} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
                 <button
@@ -119,7 +122,10 @@ export default function PhotosReception({
               type="button"
               disabled={uploading || starting}
               onClick={() => void openSlot(index)}
-              className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-500 hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-60"
+              className={cn(
+                "flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-500 hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-60",
+                compact ? "h-16" : "aspect-[4/3]",
+              )}
             >
               {uploading || starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
               <span className="text-[11px] font-semibold">Photo {index + 1}</span>

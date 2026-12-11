@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { executeWithRetry, prisma } from "@/lib/prisma";
 import { randomUUID } from "crypto";
-import type { StatutVoitureSAV, VoitureSavGarantie } from "@prisma/client";
+import { Prisma, type StatutVoitureSAV, type VoitureSavGarantie } from "@prisma/client";
+import { ensureEtapeJobSavColumn } from "@/lib/sav/ensureEtapeJobSav";
 import { withVoitureSavStatut, fetchVoitureSavIdsByStatut } from "@/lib/sav/voitureSavStatutSql";
 import { listInterventionsOffertByVoitureIdsRaw } from "@/lib/interventionDiagnosticOffertSql";
 import {
@@ -86,6 +87,7 @@ function withGarantieMatch<T extends {
 
 export async function GET(request: Request) {
   try {
+    await ensureEtapeJobSavColumn();
     const { searchParams } = new URL(request.url);
     const statutParam = searchParams.get("statut");
     const deplacementParam = searchParams.get("deplacement");
@@ -254,12 +256,20 @@ export async function GET(request: Request) {
       }
     }
 
+    const orRows = voitures.length
+      ? await prisma.$queryRaw<Array<{ id: string; orValideeAt: Date | null }>>(Prisma.sql`
+          SELECT id, "orValideeAt" FROM "VoitureSAV" WHERE id IN (${Prisma.join(voitures.map((voiture) => voiture.id))})
+        `)
+      : [];
+    const orById = new Map(orRows.map((row) => [row.id, row.orValideeAt]));
+
     return NextResponse.json({
       success: true,
       data: voitures.map((v) =>
         withGarantieMatch(
           {
             ...v,
+            orValideeAt: orById.get(v.id) ?? null,
             chassisNumber: rowChassisNumber(v),
             ...(includeInterventions
               ? {

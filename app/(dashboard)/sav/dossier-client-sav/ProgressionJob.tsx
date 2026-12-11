@@ -25,6 +25,7 @@ import PreReparationPanel from "./PreReparationPanel";
 import ProformaFacturePanel from "./ProformaFacturePanel";
 import DemandePiecePanel from "./DemandePiecePanel";
 import ValidationDemandePanel from "./ValidationDemandePanel";
+import ValidationOrPanel from "./ValidationOrPanel";
 import DiagnosticArriveeForm from "../diagnostique-arrivee/DiagnosticArriveeForm";
 
 export interface VoitureProgression {
@@ -32,6 +33,7 @@ export interface VoitureProgression {
   model: string;
   immatriculation: string | null;
   etapeJob?: string | null;
+  orValideeAt?: string | null;
   chassisNumber?: string | null;
   couleur?: string | null;
 }
@@ -204,30 +206,33 @@ function StepWorkspace({
   current,
   saving,
   onReopen,
+  orValidee = false,
 }: {
   etapeId: string;
   current: EtapeJobSav;
   saving: boolean;
   onReopen: (etape: EtapeJobSav) => void;
+  orValidee?: boolean;
 }) {
-  const state = stepState(etapeId, current);
+  const state = etapeId === "VALIDATION_OR" && orValidee ? "done" : stepState(etapeId, current);
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-              state === "done" && "bg-emerald-50 text-emerald-600",
-              state === "current" && "bg-slate-900 text-white",
-              state === "upcoming" && "bg-slate-100 text-slate-400",
-            )}
-          >
-            {statusLabel(state)}
-          </span>
-        </div>
-        <h3 className="mt-2 text-base font-bold text-slate-900 sm:text-lg">
+        {state === "current" ? null : (
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                state === "done" && "bg-emerald-50 text-emerald-600",
+                state === "upcoming" && "bg-slate-100 text-slate-400",
+              )}
+            >
+              {statusLabel(state)}
+            </span>
+          </div>
+        )}
+        <h3 className={cn("text-base font-bold text-slate-900 sm:text-lg", state === "current" ? "mt-0" : "mt-2")}>
           {labelForEtape(etapeId)}
         </h3>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">
@@ -262,6 +267,11 @@ export default function ProgressionJob({
   const [voitureId, setVoitureId] = useState(voitures[0]?.id ?? "");
   const voiture = voitures.find((item) => item.id === voitureId) ?? voitures[0];
   const current = normalizeEtapeJob(voiture?.etapeJob);
+  const orValidee = Boolean(voiture?.orValideeAt);
+  function pointState(stepId: string): StepVisualState {
+    if (stepId === "VALIDATION_OR" && orValidee) return "done";
+    return stepState(stepId, current);
+  }
   const [openId, setOpenId] = useState<string | null>(
     current === "CLOTURE" ? "FICHE_SORTIE" : current,
   );
@@ -470,7 +480,7 @@ export default function ProgressionJob({
         <div className="overflow-x-auto px-4 pb-2 pt-5">
           <ol className="flex min-w-full items-start px-2">
             {JOB_FLOW.map((step, index) => {
-              const state = stepState(step.id, current);
+              const state = pointState(step.id);
               const selected =
                 openId === step.id ||
                 Boolean(step.children?.some((child) => child.id === openId));
@@ -535,7 +545,7 @@ export default function ProgressionJob({
         <div className="max-h-[280px] overflow-y-auto px-4 py-3">
           <div className="space-y-0">
             {JOB_FLOW.map((step, index) => {
-              const state = stepState(step.id, current);
+              const state = pointState(step.id);
               const selected =
                 openId === step.id ||
                 Boolean(step.children?.some((child) => child.id === openId));
@@ -593,7 +603,7 @@ export default function ProgressionJob({
       {subsVisible && subsParent?.children ? (
         <div className="mx-3 mb-2 grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-50 p-2 sm:mx-6 sm:grid-cols-4 sm:gap-2">
           {subsParent.children.map((child, index) => {
-            const state = stepState(child.id, current);
+            const state = pointState(child.id);
             const selected = openId === child.id;
             return (
               <button
@@ -722,6 +732,57 @@ export default function ProgressionJob({
               />
               <div className="mt-4">
                 <ValidationDemandePanel voitureSAVId={voiture.id} />
+              </div>
+            </div>
+          ) : openId === "ORDRE_MAINTENANCE" ? (
+            <div>
+              <StepWorkspace
+                etapeId={openId}
+                current={current}
+                saving={saving}
+                onReopen={(etape) => void save(etape)}
+              />
+              <div className="mt-4">
+                <ValidationOrPanel voitureSAVId={voiture.id} title="Ordre de maintenance" />
+              </div>
+            </div>
+          ) : openId === "VALIDATION_OR" ? (
+            <div>
+              <StepWorkspace
+                etapeId={openId}
+                current={current}
+                saving={saving}
+                onReopen={(etape) => void save(etape)}
+                orValidee={orValidee}
+              />
+              {orValidee ? (
+                <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                  OR déjà Validé
+                </p>
+              ) : null}
+              <section className="mt-4 space-y-3 rounded-2xl bg-emerald-50 px-4 py-4 ring-1 ring-emerald-100">
+                <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-emerald-800">Pièces validées</h2>
+                <ValidationDemandePanel voitureSAVId={voiture.id} />
+              </section>
+              <div className="mt-4">
+                <ValidationOrPanel
+                  voitureSAVId={voiture.id}
+                  title="Validation OR"
+                  detailed={false}
+                  filledOnly
+                />
+              </div>
+            </div>
+          ) : openId === "DEMANDE_PIECE" ? (
+            <div>
+              <StepWorkspace
+                etapeId={openId}
+                current={current}
+                saving={saving}
+                onReopen={(etape) => void save(etape)}
+              />
+              <div className="mt-4">
+                <DemandePiecePanel voitureSAVId={voiture.id} savedOnly />
               </div>
             </div>
           ) : openId === "PROFORMA" ? (

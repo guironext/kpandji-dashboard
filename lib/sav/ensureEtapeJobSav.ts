@@ -9,6 +9,12 @@ export function ensureEtapeJobSavColumn() {
         ALTER TABLE "VoitureSAV"
         ADD COLUMN IF NOT EXISTS "etapeJob" TEXT NOT NULL DEFAULT 'FICHE_RECEPTION'
       `)
+      .then(() =>
+        prisma.$executeRawUnsafe(`
+          ALTER TABLE "VoitureSAV"
+          ADD COLUMN IF NOT EXISTS "orValideeAt" TIMESTAMP(3)
+        `),
+      )
       .then(() => undefined)
       .catch((error) => {
         ready = null;
