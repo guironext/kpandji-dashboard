@@ -1,0 +1,62 @@
+name: Telegram Notifications
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send Telegram notification
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REPO: ${{ github.repository }}
+          AUTHOR: ${{ github.actor }}
+          COMMIT: ${{ github.sha }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+
+        run: |
+          python3 - <<'PY'
+          import os
+          import urllib.parse
+          import urllib.request
+
+          token = os.environ["BOT_TOKEN"]
+          chat_id = os.environ["CHAT_ID"]
+
+          repo = os.environ["REPO"]
+          author = os.environ["AUTHOR"]
+          commit = os.environ["COMMIT"][:7]
+          message = os.environ["COMMIT_MESSAGE"]
+
+          notification = (
+              "🔄 NOUVELLE MODIFICATION\n\n"
+              f"📁 Projet : {repo}\n"
+              f"👨‍💻 Développeur : {author}\n"
+              f"📝 Modification : {message}\n"
+              f"🔖 Commit : {commit}\n\n"
+              "🚀 Code envoyé sur GitHub"
+          )
+
+          data = urllib.parse.urlencode({
+              "chat_id": chat_id,
+              "text": notification,
+          }).encode()
+
+          request = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=data,
+              method="POST",
+          )
+
+          with urllib.request.urlopen(request, timeout=20) as response:
+              print("Notification envoyée :", response.status)
+          PY
