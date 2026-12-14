@@ -56,7 +56,6 @@ export const INVITATION_REQUIRED_ROLES: UserRole[] = [
   UserRole.JURIDIQUE,
   UserRole.SUPERVISEUR,
   UserRole.RESPONSABLE_COMMERCIAL,
-  UserRole.CHEFUSINE,
   UserRole.CHEFEQUIPE,
   UserRole.CHEFQUALITE,
 ];
