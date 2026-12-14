@@ -37,7 +37,7 @@ jobs:
           repo = os.environ["REPO"]
           author = os.environ["AUTHOR"]
           commit = os.environ["COMMIT"][:7]
-          message = os.environ["COMMIT_MESSAGE"]
+          message = os.environ["COMMIT_MESSAGE"].strip() or "Test manuel des notifications"
 
           notification = (
               "🔄 NOUVELLE MODIFICATION\n\n"
