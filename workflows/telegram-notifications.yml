@@ -29,8 +29,8 @@ jobs:
           import urllib.parse
           import urllib.request
 
-          token = os.environ["BOT_TOKEN"]
-          chat_id = os.environ["CHAT_ID"]
+          token = os.environ["BOT_TOKEN"].strip()
+          chat_id = os.environ["CHAT_ID"].strip()
 
           repo = os.environ["REPO"]
           author = os.environ["AUTHOR"]
