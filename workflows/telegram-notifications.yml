@@ -1,3 +1,5 @@
+import urllib.error
+
 name: Telegram Notifications
 
 on:
@@ -57,6 +59,24 @@ jobs:
               method="POST",
           )
 
-          with urllib.request.urlopen(request, timeout=20) as response:
-              print("Notification envoyée :", response.status)
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  print("✅ Notification Telegram envoyée :", response.status)
+
+          except urllib.error.HTTPError as error:
+            print("❌ Erreur Telegram :", error.code)
+
+            # Afficher seulement la description de l'erreur,
+            # sans exposer l'URL contenant le token.
+            import json
+        
+            body = error.read().decode("utf-8", errors="replace")
+        
+            try:
+                details = json.loads(body)
+                print("Description :", details.get("description", "Erreur inconnue"))
+            except json.JSONDecodeError:
+                print("Réponse Telegram non reconnue")
+        
+            raise SystemExit(1)
           PY
