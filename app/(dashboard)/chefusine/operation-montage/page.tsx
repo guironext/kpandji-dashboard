@@ -46,7 +46,7 @@ type Montage = {
     chefEquipe: {
       nom: string
       prenoms: string
-    }
+    } | null
     membres: {
       employee: {
         nom: string
@@ -302,7 +302,9 @@ const OperationMontagePage = () => {
                                     </p>
                                     <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
                                       <span className="text-sm font-medium text-slate-900">
-                                        {equipe.chefEquipe.prenoms} {equipe.chefEquipe.nom}
+                                        {equipe.chefEquipe
+                                          ? `${equipe.chefEquipe.prenoms} ${equipe.chefEquipe.nom}`
+                                          : 'Chef non renseigné'}
                                       </span>
                                     </div>
                                   </div>

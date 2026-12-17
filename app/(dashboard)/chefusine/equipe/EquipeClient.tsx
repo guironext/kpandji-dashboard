@@ -53,7 +53,19 @@ type Equipe = {
     id: string;
     nom: string;
     prenoms: string;
-  };
+  } | null;
+};
+
+type ApiEquipe = Omit<Equipe, "membres" | "chefEquipe"> & {
+  Employee?: Equipe["chefEquipe"];
+  EquipeMembre?: Array<{
+    id: string;
+    qualite: string;
+    fonction: string;
+    Employee?: Employee | null;
+  }>;
+  membres?: Equipe["membres"];
+  chefEquipe?: Equipe["chefEquipe"];
 };
 
 type Employee = {
@@ -146,8 +158,20 @@ const EquipeClient: React.FC = () => {
     try {
       const response = await fetch("/api/equipes?status=ACTIVE");
       if (response.ok) {
-        const data = await response.json();
-        setEquipes(data);
+        const data: unknown = await response.json();
+        if (!Array.isArray(data)) throw new Error("Liste des équipes invalide");
+        setEquipes(data.map((equipe: ApiEquipe): Equipe => ({
+          ...equipe,
+          chefEquipe: equipe.Employee ?? equipe.chefEquipe ?? null,
+          membres: Array.isArray(equipe.EquipeMembre)
+            ? equipe.EquipeMembre.flatMap((membre) => membre.Employee ? [{
+                id: membre.id,
+                qualite: membre.qualite,
+                fonction: membre.fonction,
+                employee: membre.Employee,
+              }] : [])
+            : Array.isArray(equipe.membres) ? equipe.membres : [],
+        })));
       }
     } catch (error) {
       console.error("Error fetching equipes:", error);
@@ -275,7 +299,7 @@ const EquipeClient: React.FC = () => {
       // Convert equipe membres to teamMembers format
       const members = equipe.membres.map((m) => ({
         employee: m.employee,
-        isChef: m.qualite === "CHEF",
+        isChef: m.qualite === "CHEF_EQUIPE",
         fonction: m.fonction,
       }));
       setTeamMembers(members);
@@ -668,8 +692,9 @@ const EquipeClient: React.FC = () => {
                             <div className="flex items-center gap-2">
                               <Crown className="h-4 w-4 text-yellow-600" />
                               <span className="text-sm font-medium">
-                                {equipe.chefEquipe.prenoms}{" "}
-                                {equipe.chefEquipe.nom}
+                                {equipe.chefEquipe
+                                  ? `${equipe.chefEquipe.prenoms} ${equipe.chefEquipe.nom}`
+                                  : "Chef non renseigné"}
                               </span>
                             </div>
                           </div>

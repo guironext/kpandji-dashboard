@@ -27,7 +27,24 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
     })
 
-    return NextResponse.json(numeroChassis, { status: 200 })
+    const chassisWithOrders = numeroChassis.map(({ OrdreMontage, ...chassis }) => ({
+      ...chassis,
+      ordreMontages: OrdreMontage.map(({ Voiture, Commande, ...ordreMontage }) => ({
+        ...ordreMontage,
+        voiture: Voiture
+          ? { ...Voiture, voitureModel: Voiture.VoitureModel }
+          : null,
+        commande: Commande
+          ? {
+              ...Commande,
+              client: Commande.Client,
+              clientEntreprise: Commande.Client_entreprise,
+            }
+          : null,
+      })),
+    }))
+
+    return NextResponse.json(chassisWithOrders, { status: 200 })
   } catch (error) {
     console.error('Error fetching numero chassis:', error)
     return NextResponse.json(
