@@ -2,8 +2,6 @@ name: Telegram Notifications
 
 on:
   push:
-    branches:
-      - main
 
   workflow_dispatch:
 
@@ -22,7 +20,8 @@ jobs:
           REPO: ${{ github.repository }}
           AUTHOR: ${{ github.actor }}
           COMMIT: ${{ github.sha }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }
+          BRANCH: ${{ github.ref_name }}
 
         run: |
           python3 - <<'PY'
@@ -37,6 +36,7 @@ jobs:
 
           repo = os.environ["REPO"]
           author = os.environ["AUTHOR"]
+          branch = os.environ["BRANCH"]
           commit = os.environ["COMMIT"][:7]
           message = os.environ["COMMIT_MESSAGE"].strip() or "Test manuel des notifications"
 
@@ -46,6 +46,7 @@ jobs:
               f"👨‍💻 Développeur : {author}\n"
               f"📝 Modification : {message}\n"
               f"🔖 Commit : {commit}\n\n"
+              f"🌿 Branche : {branch}\n"
               "🚀 Code envoyé sur GitHub"
           )
 
