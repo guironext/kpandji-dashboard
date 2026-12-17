@@ -28,6 +28,13 @@ const navItems = [
     href: "/chefequipe/rapportmontage",
     category: "operations",
   },
+  {
+    id: 4,
+    icon: <Warehouse className="w-5 h-5" />,
+    label: "Réception des pièces",
+    href: "/chefequipe/reception-pieces",
+    category: "operations",
+  },
 ];
 
 const SidebarChefEquipe = ({ isOpen }: { isOpen: boolean }) => {

@@ -28,7 +28,7 @@ model User {
   CalendrierSortie                   CalendrierSortie[]
   Client                             Client[]
   Client_entreprise                  Client_entreprise[]
-  DemandesPieceValidees              DemandePieceSAV[]                       @relation("DemandePieceValideePar")
+  DemandesPieceValidees              DemandePieceSAV[]                   @relation("DemandePieceValideePar")
   CommunicationProject               CommunicationProject[]
   Employee                           Employee[]
   Facture                            Facture[]
@@ -79,6 +79,11 @@ model User {
   FinanceBudgetCreated               FinanceBudget[]                     @relation("FinanceBudgetCreatedBy")
   FinanceDepenseCreated              FinanceDepense[]                    @relation("FinanceDepenseCreatedBy")
   FinanceDepenseValidated            FinanceDepense[]                    @relation("FinanceDepenseValidatedBy")
+  createdPartListVersions            ModelPartListVersion[]
+  createdPieceReservations           PieceReservation[]
+  equipesDirigees                    Equipe[]                         @relation("EquipeChefUser")
+  piecesRemises                      PieceHandoff[]                  @relation("PieceHandoffDeliveredBy")
+  piecesRecues                       PieceHandoff[]                  @relation("PieceHandoffReceivedBy")
 }
 
 model Message {
@@ -177,6 +182,11 @@ model Equipe {
   id                          String                        @id @default(uuid())
   nomEquipe                   String
   chefEquipeId                String
+  chefUserId                  String?
+  chefUser                    User?                         @relation("EquipeChefUser", fields: [chefUserId], references: [id])
+  ordreMontageId              String?
+  ordreMontage                OrdreMontage?                 @relation(fields: [ordreMontageId], references: [id])
+  pieceHandoffs               PieceHandoff[]
   activite                    String
   createdAt                   DateTime                      @default(now())
   updatedAt                   DateTime                      @updatedAt
@@ -821,6 +831,10 @@ model OrdreMontage {
   voitureId        String
   numeroChassisId  String
   ordreMontageFlag OrdreMontageFlag @default(CREER)
+  partListVersionId String?
+  partListVersion ModelPartListVersion? @relation(fields: [partListVersionId], references: [id])
+  pieceReservations PieceReservation[]
+  equipesAffectees Equipe[]
   Attribution      Attribution[]
   Montage          Montage[]
   Commande         Commande         @relation(fields: [commandeId], references: [id])
@@ -1177,6 +1191,8 @@ model SistreInvoiceItem {
 model SparePart {
   id                          String                        @id
   partCode                    String
+  pieceReferenceId            String?
+  pieceReference              PieceReference?              @relation(fields: [pieceReferenceId], references: [id])
   partName                    String
   partNameFrench              String?
   quantity                    Int
@@ -1201,6 +1217,88 @@ model SparePart {
   Correction                  Correction[]
   MontageSparePartAttribution MontageSparePartAttribution[]
   MontageSparePart            MontageSparePart[]
+}
+
+model PieceReference {
+  id            String              @id @default(uuid())
+  partCode      String              @unique
+  name          String
+  partListLines ModelPartListLine[]
+  spareParts SparePart[]
+  reservations PieceReservation[]
+}
+
+model ModelPartListVersion {
+  id             String              @id @default(uuid())
+  voitureModelId String
+  voitureModel   VoitureModel        @relation(fields: [voitureModelId], references: [id])
+  version        Int
+  createdAt      DateTime            @default(now())
+  partLines      ModelPartListLine[]
+  ordreMontages OrdreMontage[]
+  createdById    String
+  createdBy      User                @relation(fields: [createdById], references: [id])
+
+  @@unique([voitureModelId, version])
+}
+
+model ModelPartListLine {
+  id               String               @id @default(uuid())
+  versionId        String
+  version          ModelPartListVersion @relation(fields: [versionId], references: [id])
+  pieceReferenceId String
+  pieceReference   PieceReference       @relation(fields: [pieceReferenceId], references: [id])
+  quantity         Int
+
+  @@unique([versionId, pieceReferenceId])
+}
+
+enum PieceReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+}
+
+model PieceReservation {
+  id String @id @default(uuid())
+  ordreMontageId String
+  ordreMontage OrdreMontage @relation(fields: [ordreMontageId], references: [id])
+  pieceReferenceId String
+  pieceReference PieceReference @relation(fields: [pieceReferenceId], references: [id])
+  quantity Int
+  status PieceReservationStatus @default(ACTIVE)
+  createdById String
+  createdBy User @relation(fields: [createdById], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  handoffs PieceHandoff[]
+
+  @@unique([ordreMontageId, pieceReferenceId])
+  @@index([pieceReferenceId, status])
+}
+
+enum PieceHandoffStatus {
+  EN_ATTENTE_RECEPTION
+  RECUE
+}
+
+model PieceHandoff {
+  id String @id @default(uuid())
+  reservationId String @unique
+  reservation PieceReservation @relation(fields: [reservationId], references: [id])
+  equipeId String
+  equipe Equipe @relation(fields: [equipeId], references: [id])
+  quantity Int
+  status PieceHandoffStatus @default(EN_ATTENTE_RECEPTION)
+  deliveredById String
+  deliveredBy User @relation("PieceHandoffDeliveredBy", fields: [deliveredById], references: [id])
+  deliveredAt DateTime @default(now())
+  receivedById String?
+  receivedBy User? @relation("PieceHandoffReceivedBy", fields: [receivedById], references: [id])
+  receivedAt DateTime?
+
+  @@index([reservationId, status])
+  @@index([equipeId, status])
 }
 
 model StockDisponible {
@@ -1372,6 +1470,7 @@ model VoitureModel {
   StockDisponible          StockDisponible[]
   Voiture                  Voiture[]
   FinanceProjetModeleCible FinanceProjetModeleCible[]
+  partListVersions         ModelPartListVersion[]
 }
 
 ///departement communication
@@ -1816,8 +1915,8 @@ model GoodiesBrochuresAttribution {
 }
 
 model ClientSAV {
-  id               String       @id @default(uuid())
-  numeroDossier    String       @unique
+  id               String           @id @default(uuid())
+  numeroDossier    String           @unique
   nom              String
   prenom           String
   email            String?
@@ -1825,8 +1924,8 @@ model ClientSAV {
   entreprise       String?
   localisation     String?
   secteur_activite String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
   VoitureSAV       VoitureSAV[]
   FicheReception   FicheReception[]
 }
@@ -1879,10 +1978,10 @@ model VoitureSavGarantie {
 
 /// Fiche de réception véhicule (SAV), liée à un client et/ou une voiture.
 model FicheReception {
-  id        String   @id @default(uuid())
-  numero    String   @unique
-  date      DateTime @default(now())
-  heure     String?
+  id             String   @id @default(uuid())
+  numero         String   @unique
+  date           DateTime @default(now())
+  heure          String?
   receptionnaire String?
 
   clientSAVId  String?
@@ -1896,18 +1995,18 @@ model FicheReception {
   adresse   String?
   societe   String?
 
-  marque          String?
-  modele          String?
-  versionAnnee    String?
-  immatriculation String?
-  vinChassis      String?
-  couleur         String?
+  marque             String?
+  modele             String?
+  versionAnnee       String?
+  immatriculation    String?
+  vinChassis         String?
+  couleur            String?
   compagnieAssurance String?
   typeAssurance      String?
   numeroAssurance    String?
-  kilometrage     Int?
-  carburant       String?
-  niveauCarburant String?
+  kilometrage        Int?
+  carburant          String?
+  niveauCarburant    String?
 
   motifs     Json    @default("[]")
   motifAutre String?
@@ -1933,9 +2032,9 @@ model FicheReception {
   dateLivraison  DateTime?
   heureLivraison String?
 
-  nomReceptionnaire      String?
-  fonctionReceptionnaire String?
-  nomClientValidation    String?
+  nomReceptionnaire       String?
+  fonctionReceptionnaire  String?
+  nomClientValidation     String?
   signatureReceptionnaire String?
   signatureClient         String?
 
@@ -3786,25 +3885,25 @@ model ObjectifMoisOpsDev {
 }
 
 model RapportVisiteClientele {
-  id               String   @id @default(uuid())
-  date             DateTime
-  prospectId       String
-  prospectType     String // "CLIENT" | "ENTREPRISE"
-  prospectNom      String
-  activites        Json     @default("[]")
-  typesVehicules   Json     @default("[]")
-  modelesPresentes Json     @default("[]")
-  modelesRetenus   Json     @default("[]")
-  lieuRencontre    String?
-  modeleVoiture    String?
-  testDrivePropose Boolean?
-  modesAcquisition Json     @default("[]")
-  barrieresDecision Json    @default("[]")
-  conclusion        Json    @default("{}")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  userId           String
-  User             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String   @id @default(uuid())
+  date              DateTime
+  prospectId        String
+  prospectType      String // "CLIENT" | "ENTREPRISE"
+  prospectNom       String
+  activites         Json     @default("[]")
+  typesVehicules    Json     @default("[]")
+  modelesPresentes  Json     @default("[]")
+  modelesRetenus    Json     @default("[]")
+  lieuRencontre     String?
+  modeleVoiture     String?
+  testDrivePropose  Boolean?
+  modesAcquisition  Json     @default("[]")
+  barrieresDecision Json     @default("[]")
+  conclusion        Json     @default("{}")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  userId            String
+  User              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([prospectId])

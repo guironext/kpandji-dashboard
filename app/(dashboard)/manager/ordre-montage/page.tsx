@@ -86,6 +86,9 @@ const OrdreMontagePage = () => {
   const [isOrdreMontageSubmitting, setIsOrdreMontageSubmitting] = React.useState(false)
   const [selectedChassis, setSelectedChassis] = React.useState('')
   const [selectedCommande, setSelectedCommande] = React.useState('')
+  const [selectedPartListVersion, setSelectedPartListVersion] = React.useState('')
+  const [partListVersions, setPartListVersions] = React.useState<{ id: string; version: number; count: number }[]>([])
+  const [versionMessage, setVersionMessage] = React.useState('')
   const [commandes, setCommandes] = React.useState<Commande[]>([])
   const [isLoadingCommandes, setIsLoadingCommandes] = React.useState(false)
   const [isLoadingChassis, setIsLoadingChassis] = React.useState(true)
@@ -190,6 +193,8 @@ const OrdreMontagePage = () => {
   const resetOrdreMontageForm = () => {
     setSelectedChassis('')
     setSelectedCommande('')
+    setSelectedPartListVersion('')
+    setPartListVersions([])
     setOrdreMontageErrors({
       chassis: '',
       commande: ''
@@ -237,6 +242,26 @@ const OrdreMontagePage = () => {
       fetchCommandesVerifier()
     }
   }, [ordreMontageOpen, fetchCommandesVerifier])
+
+  React.useEffect(() => {
+    setSelectedPartListVersion('')
+    setPartListVersions([])
+    setVersionMessage('')
+    if (!selectedCommande) return
+    let cancelled = false
+    fetch(`/api/ordre-montage/versions?commandeId=${encodeURIComponent(selectedCommande)}`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Versions indisponibles')
+        return response.json() as Promise<{ id: string; version: number; count: number }[]>
+      })
+      .then((versions) => {
+        if (cancelled) return
+        setPartListVersions(versions)
+        if (!versions.length) setVersionMessage('Aucune liste de pièces pour ce modèle.')
+      })
+      .catch(() => { if (!cancelled) setVersionMessage('Listes de pièces indisponibles pour le moment.') })
+    return () => { cancelled = true }
+  }, [selectedCommande])
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -326,6 +351,7 @@ const OrdreMontagePage = () => {
         body: JSON.stringify({
           commandeId: selectedCommande,
           numeroChassisId: selectedChassis,
+          ...(selectedPartListVersion && { partListVersionId: selectedPartListVersion }),
         }),
       })
 
@@ -679,6 +705,17 @@ const OrdreMontagePage = () => {
                           <span className="text-indigo-500">💡</span> Seules les commandes avec l&apos;étape &quot;VERIFIER&quot; sont affichées
                         </p>
                       </div>
+
+                      {selectedCommande && (
+                        <div className="space-y-2">
+                          <Label htmlFor="part-list-version">Version de liste de pièces</Label>
+                          <select id="part-list-version" value={selectedPartListVersion} onChange={(event) => setSelectedPartListVersion(event.target.value)} className="w-full rounded-md border border-gray-300 bg-white p-2">
+                            <option value="">Sans version (réservation impossible)</option>
+                            {partListVersions.map((item) => <option key={item.id} value={item.id}>Version {item.version} · {item.count} pièce(s)</option>)}
+                          </select>
+                          {versionMessage && <p className="text-sm text-amber-700">{versionMessage}</p>}
+                        </div>
+                      )}
 
                       {/* Selection Summary */}
                       {selectedChassis && selectedCommande && (

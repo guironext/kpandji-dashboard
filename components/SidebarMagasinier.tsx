@@ -63,6 +63,13 @@ const navItems = [
     category: "inventory"
   },
   {
+    id: 12,
+    icon: <Package className="w-5 h-5" />,
+    label: "Remises de pièces",
+    href: "/magasinier/remises-pieces",
+    category: "inventory"
+  },
+  {
     id: 7,
     icon: <FileText className="w-5 h-5" />,
     label: "Rapport Montages",

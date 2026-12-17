@@ -54,6 +54,20 @@ const navItems = [
     category: "operations"
   },
   {
+    id: 14,
+    icon: <Package className="w-5 h-5" />,
+    label: "Listes de pièces",
+    href: "/chefusine/listes-pieces",
+    category: "inventory"
+  },
+  {
+    id: 15,
+    icon: <Users className="w-5 h-5" />,
+    label: "Affectation des pièces",
+    href: "/chefusine/affectation-pieces",
+    category: "operations"
+  },
+  {
     id:6,
     icon: <Users className="w-5 h-5" />,
     label: "Créer Equipe",

@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { hasActiveRole } from '@/lib/require-active-role'
+import { UserRole } from '@prisma/client'
 
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!(await hasActiveRole([UserRole.CHEFUSINE]))) {
+      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 })
+    }
     const { id } = await params;
     const { ordreMontageFlag } = await request.json()
 

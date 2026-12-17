@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { hasActiveRole } from '@/lib/require-active-role';
+import { UserRole } from '@prisma/client';
 
 export async function PATCH(request: NextRequest) {
   try {
+    if (!(await hasActiveRole([UserRole.MAGASINIER]))) {
+      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
+    }
     const body = await request.json();
     const { id, storageId } = body;
 

@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { hasActiveRole } from '@/lib/require-active-role'
+import { UserRole } from '@prisma/client'
 
 export async function POST(request: NextRequest) {
   try {
+    if (!(await hasActiveRole([UserRole.CHEFUSINE]))) {
+      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 })
+    }
     const { montageId } = await request.json()
 
     if (!montageId) {
