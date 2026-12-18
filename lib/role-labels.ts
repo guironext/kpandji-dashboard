@@ -48,7 +48,6 @@ export const INVITATION_VALIDITY_DAYS = 7;
  * L'utilisateur doit recevoir une invitation avec ce rôle, s'inscrire, puis être validé par l'admin.
  */
 export const INVITATION_REQUIRED_ROLES: UserRole[] = [
-  UserRole.MANAGER,
   UserRole.DIRECTEUR_GENERAL,
   UserRole.FINANCE,
   UserRole.COMPTABLE,
