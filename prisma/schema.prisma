@@ -81,9 +81,15 @@ model User {
   FinanceDepenseValidated            FinanceDepense[]                    @relation("FinanceDepenseValidatedBy")
   createdPartListVersions            ModelPartListVersion[]
   createdPieceReservations           PieceReservation[]
-  equipesDirigees                    Equipe[]                         @relation("EquipeChefUser")
-  piecesRemises                      PieceHandoff[]                  @relation("PieceHandoffDeliveredBy")
-  piecesRecues                       PieceHandoff[]                  @relation("PieceHandoffReceivedBy")
+  equipesDirigees                    Equipe[]                            @relation("EquipeChefUser")
+  piecesRemises                      PieceHandoff[]                      @relation("PieceHandoffDeliveredBy")
+  piecesRecues                       PieceHandoff[]                      @relation("PieceHandoffReceivedBy")
+  submitted                          PieceReferenceProposal[]            @relation("ReferenceProposalSubmitted")
+  decided                            PieceReferenceProposal[]            @relation("ReferenceProposalReviewer")
+  createdPieceReferences             PieceReference[]                    @relation("PieceReferenceCreator")
+  updatedPieceReferences             PieceReference[]                    @relation("PieceReferenceUpdater")
+  partSubmitted                      ModelPartListProposal[]             @relation("PartListProposalSubmitter")
+  partDecided                        ModelPartListProposal[]             @relation("PartListProposalReviewer")
 }
 
 model Message {
@@ -745,19 +751,19 @@ enum TypePartenaire {
 }
 
 model FournisseurCommandeLocal {
-  id              String          @id
-  nom             String
-  email           String?
-  telephone       String?
-  adresse         String?
-  ville           String?
-  code_postal     String?
-  pays            String?
-  type_Activite   String?
-  commandeLocalId String?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime
-  CommandeLocal   CommandeLocal[]
+  id                            String          @id
+  nom                           String
+  email                         String?
+  telephone                     String?
+  adresse                       String?
+  ville                         String?
+  code_postal                   String?
+  pays                          String?
+  type_Activite                 String?
+  commandeLocalId               String?
+  createdAt                     DateTime        @default(now())
+  updatedAt                     DateTime
+  CommandeLPieceReservationocal CommandeLocal[]
 }
 
 model LocalBuy {
@@ -824,22 +830,22 @@ model NumeroEntreeCaisse {
 }
 
 model OrdreMontage {
-  id               String           @id
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime
-  commandeId       String
-  voitureId        String
-  numeroChassisId  String
-  ordreMontageFlag OrdreMontageFlag @default(CREER)
+  id                String                @id
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime
+  commandeId        String
+  voitureId         String
+  numeroChassisId   String
+  ordreMontageFlag  OrdreMontageFlag      @default(CREER)
   partListVersionId String?
-  partListVersion ModelPartListVersion? @relation(fields: [partListVersionId], references: [id])
+  partListVersion   ModelPartListVersion? @relation(fields: [partListVersionId], references: [id])
   pieceReservations PieceReservation[]
-  equipesAffectees Equipe[]
-  Attribution      Attribution[]
-  Montage          Montage[]
-  Commande         Commande         @relation(fields: [commandeId], references: [id])
-  NumeroChassis    NumeroChassis    @relation(fields: [numeroChassisId], references: [id])
-  Voiture          Voiture          @relation(fields: [voitureId], references: [id])
+  equipesAffectees  Equipe[]
+  Attribution       Attribution[]
+  Montage           Montage[]
+  Commande          Commande              @relation(fields: [commandeId], references: [id])
+  NumeroChassis     NumeroChassis         @relation(fields: [numeroChassisId], references: [id])
+  Voiture           Voiture               @relation(fields: [voitureId], references: [id])
 }
 
 model Paiement {
@@ -1192,7 +1198,7 @@ model SparePart {
   id                          String                        @id
   partCode                    String
   pieceReferenceId            String?
-  pieceReference              PieceReference?              @relation(fields: [pieceReferenceId], references: [id])
+  pieceReference              PieceReference?               @relation(fields: [pieceReferenceId], references: [id])
   partName                    String
   partNameFrench              String?
   quantity                    Int
@@ -1217,27 +1223,134 @@ model SparePart {
   Correction                  Correction[]
   MontageSparePartAttribution MontageSparePartAttribution[]
   MontageSparePart            MontageSparePart[]
+  referenceProposalItems      PieceReferenceProposalItem[]
+}
+
+enum PieceReferenceProposalStatus {
+  EN_ATTENTE_VALIDATION
+  ACCEPTEE
+  REFUSEE
+}
+
+model PieceReferenceProposal {
+  id               String                       @id @default(uuid())
+  partCode         String
+  name             String
+  status           PieceReferenceProposalStatus @default(EN_ATTENTE_VALIDATION)
+  createdAt        DateTime                     @default(now())
+  decidedAt        DateTime?
+  submittedById    String
+  submittedBy      User                         @relation("ReferenceProposalSubmitted", fields: [submittedById], references: [id], onDelete: Restrict)
+  decidedById      String?
+  decidedBy        User?                        @relation("ReferenceProposalReviewer", fields: [decidedById], references: [id], onDelete: Restrict)
+  rejectionReason  String?
+  pieceReferenceId String?
+  pieceReference   PieceReference?              @relation(fields: [pieceReferenceId], references: [id], onDelete: Restrict)
+  items            PieceReferenceProposalItem[]
+
+  @@index([status, createdAt])
+  @@index([partCode, status])
+  @@index([submittedById])
+}
+
+model PieceReferenceProposalItem {
+  proposalId  String
+  sparePartId String
+  proposal    PieceReferenceProposal @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  sparePart   SparePart              @relation(fields: [sparePartId], references: [id], onDelete: Restrict)
+
+  @@id([proposalId, sparePartId])
+  @@index([sparePartId])
+}
+
+enum ModelPartListProposalStatus {
+  EN_ATTENTE_VALIDATION
+  ACCEPTEE
+  REFUSEE
+}
+
+enum ModelPartListProposalOperation {
+  AJOUT
+  MODIFICATION
+  RETRAIT
+}
+
+model ModelPartListProposal {
+  id              String                        @id @default(uuid())
+  status          ModelPartListProposalStatus   @default(EN_ATTENTE_VALIDATION)
+  createdAt       DateTime                      @default(now())
+  decidedAt       DateTime?
+  submittedById   String
+  submittedBy     User                          @relation("PartListProposalSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  decidedById     String?
+  decidedBy       User?                         @relation("PartListProposalReviewer", fields: [decidedById], references: [id], onDelete: Restrict)
+  rejectionReason String?
+  targets         ModelPartListProposalTarget[]
+
+  @@index([status, createdAt])
+  @@index([submittedById])
+  @@index([decidedById])
+}
+
+model ModelPartListProposalTarget {
+  id                 String                      @id @default(uuid())
+  proposalId         String
+  proposal           ModelPartListProposal       @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  voitureModelId     String
+  voitureModel       VoitureModel                @relation(fields: [voitureModelId], references: [id], onDelete: Restrict)
+  baseVersionId      String?
+  baseVersion        ModelPartListVersion?       @relation("PartListProposalBaseVersion", fields: [baseVersionId], references: [id], onDelete: Restrict)
+  publishedVersionId String?                     @unique
+  publishedVersion   ModelPartListVersion?       @relation("PartListProposalPublishedVersion", fields: [publishedVersionId], references: [id], onDelete: Restrict)
+  lines              ModelPartListProposalLine[]
+
+  @@unique([proposalId, voitureModelId])
+  @@index([voitureModelId])
+  @@index([baseVersionId])
+}
+
+model ModelPartListProposalLine {
+  id               String                         @id @default(uuid())
+  targetId         String
+  target           ModelPartListProposalTarget    @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  pieceReferenceId String
+  pieceReference   PieceReference                 @relation(fields: [pieceReferenceId], references: [id], onDelete: Restrict)
+  operation        ModelPartListProposalOperation
+  quantity         Int?
+
+  @@unique([targetId, pieceReferenceId])
+  @@index([pieceReferenceId])
 }
 
 model PieceReference {
-  id            String              @id @default(uuid())
-  partCode      String              @unique
-  name          String
-  partListLines ModelPartListLine[]
-  spareParts SparePart[]
-  reservations PieceReservation[]
+  id                    String                      @id @default(uuid())
+  partCode              String                      @unique
+  name                  String
+  partListLines         ModelPartListLine[]
+  spareParts            SparePart[]
+  reservations          PieceReservation[]
+  proposals             PieceReferenceProposal[]
+  createdAt             DateTime                    @default(now())
+  updatedAt             DateTime                    @updatedAt
+  createdById           String?
+  updatedById           String?
+  createdBy             User?                       @relation("PieceReferenceCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy             User?                       @relation("PieceReferenceUpdater", fields: [updatedById], references: [id], onDelete: Restrict)
+  partListProposalLines ModelPartListProposalLine[]
 }
 
 model ModelPartListVersion {
-  id             String              @id @default(uuid())
-  voitureModelId String
-  voitureModel   VoitureModel        @relation(fields: [voitureModelId], references: [id])
-  version        Int
-  createdAt      DateTime            @default(now())
-  partLines      ModelPartListLine[]
-  ordreMontages OrdreMontage[]
-  createdById    String
-  createdBy      User                @relation(fields: [createdById], references: [id])
+  id                      String                        @id @default(uuid())
+  voitureModelId          String
+  voitureModel            VoitureModel                  @relation(fields: [voitureModelId], references: [id])
+  version                 Int
+  createdAt               DateTime                      @default(now())
+  partLines               ModelPartListLine[]
+  ordreMontages           OrdreMontage[]
+  createdById             String
+  createdBy               User                          @relation(fields: [createdById], references: [id])
+  basedProposalTargets    ModelPartListProposalTarget[] @relation("PartListProposalBaseVersion")
+  publishedProposalTarget ModelPartListProposalTarget?  @relation("PartListProposalPublishedVersion")
 
   @@unique([voitureModelId, version])
 }
@@ -1260,18 +1373,18 @@ enum PieceReservationStatus {
 }
 
 model PieceReservation {
-  id String @id @default(uuid())
-  ordreMontageId String
-  ordreMontage OrdreMontage @relation(fields: [ordreMontageId], references: [id])
+  id               String                 @id @default(uuid())
+  ordreMontageId   String
+  ordreMontage     OrdreMontage           @relation(fields: [ordreMontageId], references: [id])
   pieceReferenceId String
-  pieceReference PieceReference @relation(fields: [pieceReferenceId], references: [id])
-  quantity Int
-  status PieceReservationStatus @default(ACTIVE)
-  createdById String
-  createdBy User @relation(fields: [createdById], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  handoffs PieceHandoff[]
+  pieceReference   PieceReference         @relation(fields: [pieceReferenceId], references: [id])
+  quantity         Int
+  status           PieceReservationStatus @default(ACTIVE)
+  createdById      String
+  createdBy        User                   @relation(fields: [createdById], references: [id])
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  handoffs         PieceHandoff[]
 
   @@unique([ordreMontageId, pieceReferenceId])
   @@index([pieceReferenceId, status])
@@ -1283,19 +1396,19 @@ enum PieceHandoffStatus {
 }
 
 model PieceHandoff {
-  id String @id @default(uuid())
-  reservationId String @unique
-  reservation PieceReservation @relation(fields: [reservationId], references: [id])
-  equipeId String
-  equipe Equipe @relation(fields: [equipeId], references: [id])
-  quantity Int
-  status PieceHandoffStatus @default(EN_ATTENTE_RECEPTION)
+  id            String             @id @default(uuid())
+  reservationId String             @unique
+  reservation   PieceReservation   @relation(fields: [reservationId], references: [id])
+  equipeId      String
+  equipe        Equipe             @relation(fields: [equipeId], references: [id])
+  quantity      Int
+  status        PieceHandoffStatus @default(EN_ATTENTE_RECEPTION)
   deliveredById String
-  deliveredBy User @relation("PieceHandoffDeliveredBy", fields: [deliveredById], references: [id])
-  deliveredAt DateTime @default(now())
-  receivedById String?
-  receivedBy User? @relation("PieceHandoffReceivedBy", fields: [receivedById], references: [id])
-  receivedAt DateTime?
+  deliveredBy   User               @relation("PieceHandoffDeliveredBy", fields: [deliveredById], references: [id])
+  deliveredAt   DateTime           @default(now())
+  receivedById  String?
+  receivedBy    User?              @relation("PieceHandoffReceivedBy", fields: [receivedById], references: [id])
+  receivedAt    DateTime?
 
   @@index([reservationId, status])
   @@index([equipeId, status])
@@ -1456,10 +1569,10 @@ model Voiture {
 }
 
 model VoitureModel {
-  id                       String                     @id
+  id                       String                        @id
   model                    String
   fiche_technique          String?
-  createdAt                DateTime                   @default(now())
+  createdAt                DateTime                      @default(now())
   updatedAt                DateTime
   description              String?
   image                    String?
@@ -1471,6 +1584,7 @@ model VoitureModel {
   Voiture                  Voiture[]
   FinanceProjetModeleCible FinanceProjetModeleCible[]
   partListVersions         ModelPartListVersion[]
+  partListProposalTargets  ModelPartListProposalTarget[]
 }
 
 ///departement communication
