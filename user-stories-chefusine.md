@@ -44,7 +44,7 @@ Définir les entités de liste, version et lignes ; valider les entrées ; prot�
 
 ---
 
-## US-CU-03 — Transmettre un ordre de montage
+## US-CU-02 — Transmettre un ordre de montage
 
 ### User story
 En tant que patron (`MANAGER` provisoire), je veux transmettre un ordre de montage au chef d’usine, afin qu’il organise le montage d’un ou plusieurs véhicules identifiés.
@@ -82,7 +82,7 @@ Adapter l’ordre existant, définir son lien avec chaque VIN, valider côté se
 
 ---
 
-## US-CU-04 — Corriger un ordre reçu
+## US-CU-03 — Corriger un ordre reçu
 
 ### User story
 En tant que chef d’usine, je veux corriger moi-même une erreur dans un ordre reçu, afin de disposer des bonnes informations avant que le montage poursuive son parcours.
@@ -112,14 +112,14 @@ Ordre concerné, champs corrigés, motif et historique des corrections.
 Ordre introuvable ; modification concurrente ; correction incompatible avec un montage en cours ; accès interdit.
 
 ### Dépendances
-US-CU-03.
+US-CU-02.
 
 ### Tâches techniques
 Définir les champs corrigibles selon l’état, valider côté serveur, conserver l’historique et tester les droits et conflits.
 
 ---
 
-## US-CU-05 — Vérifier les pièces et réserver le stock pour un VIN
+## US-CU-04 — Vérifier les pièces et réserver le stock pour un VIN
 
 ### User story
 En tant que chef d’usine, je veux comparer le stock à la liste publiée du modèle et réserver les pièces pour un VIN, afin de garantir que le montage pourra démarrer sans prendre les pièces d’un autre véhicule.
@@ -159,7 +159,7 @@ Modéliser la réservation et la version de liste figée, calculer le disponible
 
 ---
 
-## US-CU-06 — Autoriser et démarrer un montage
+## US-CU-05 — Autoriser et démarrer un montage
 
 ### User story
 En tant que chef d’usine, je veux autoriser le démarrage du montage d’un VIN préparé, afin que les équipes puissent intervenir sur ce véhicule.
@@ -190,17 +190,17 @@ VIN, modèle, ordre, état, date de démarrage, équipe affectée et réservatio
 Ordre invalide ; état incompatible ; réservation manquante ; correction incompatible avec l’état du montage ; accès refusé.
 
 ### Dépendances
-US-CU-05.
+US-CU-04.
 
 ### Tâches techniques
 Adapter les routes de montage existantes, imposer la machine d’états et les droits côté serveur, tester les refus et les doubles appels.
 
 ---
 
-## US-CU-07 — Affecter les équipes et tracer les interventions
+## US-CU-06 — Affecter les équipes et tracer les interventions
 
 ### User story
-En tant que chef d’usine, je veux affecter des équipes et leurs membres à un VIN et suivre leurs interventions, afin de savoir qui a fait quoi pendant le montage.
+En tant que chef d’usine, je veux affecter des équipes et leurs membres à un véhicule et suivre leurs interventions, afin de savoir qui a fait quoi pendant le montage.
 
 ### Priorité
 Must
@@ -229,14 +229,14 @@ VIN, équipes, chefs d’équipe, membres, missions et historique des interventi
 Employé introuvable ; équipe inactive ; VIN inexistant ; affectation incohérente ; accès interdit.
 
 ### Dépendances
-US-CU-03, employés et équipes existants.
+US-CU-02, employés et équipes existants.
 
 ### Tâches techniques
 Réexaminer les modèles `Equipe`, `EquipeMembre` et `Montage`, conserver l’historique, protéger les mutations et tester la traçabilité.
 
 ---
 
-## US-CU-08 — Remettre et confirmer la réception des pièces
+## US-CU-07 — Remettre et confirmer la réception des pièces
 
 ### User story
 En tant que magasinier, je veux enregistrer la remise des pièces réservées à une équipe ; en tant que chef d’équipe, je veux confirmer leur réception, afin de suivre les pièces réellement sorties du magasin.
@@ -268,14 +268,14 @@ Pièces réservées, remises, reçues, quantités et acteurs de chaque étape.
 Réservation absente ; quantité excessive ; mauvais destinataire ; confirmation répétée ; droits insuffisants.
 
 ### Dépendances
-US-CU-05, US-CU-07.
+US-CU-04, US-CU-06.
 
 ### Tâches techniques
 Modéliser les mouvements et confirmations, contrôler les quantités et acteurs, journaliser et tester les transitions.
 
 ---
 
-## US-CU-09 — Traiter les tests, corrections et clôture de l’usine
+## US-CU-08 — Traiter les tests, corrections et clôture de l’usine
 
 ### User story
 En tant que chef d’usine, je veux examiner le rapport de test, affecter les corrections nécessaires et valider la fin du travail de l’usine avec l’équipe de test, afin qu’aucun véhicule défectueux ne soit déclaré terminé.
@@ -318,8 +318,25 @@ Définir checklist et rapports liés au VIN/montage, transitions test-correction
 ## Décisions à obtenir avant les migrations et les routes
 
 1. Quels champs supplémentaires sont obligatoires dans l’ordre de montage ?
+
+Je n'en ais pas en tête
+
 2. Qui gère le référentiel des pièces individuelles et leurs références ?
+
+Ce qui gère la base de données, sa sera la section informatique,
+
 3. Quels champs de l’ordre le chef d’usine peut-il corriger avant et après le démarrage du montage ?
+
+Le plus simple et d'annuler le montage puis de le relancer avec de nouveaux ordres
+
 4. Quand une réservation de pièces est-elle libérée ou consommée exactement ?
+
+elle est libérée si le montage est annulé, consommée si le montage est terminé et qu'elle as été utilisé
+
 5. Une correction de VIN ou de modèle après réservation impose-t-elle de libérer puis recalculer les pièces ?
+
+Non
+
 6. Quelle preuve représente l’accord de l’équipe de test lors de la clôture ?
+
+Elle réprésente la preuve que le véhicule est correctement construit, et ne présente aucune anomalie
